@@ -1,0 +1,247 @@
+/**
+ * @file types/index.ts
+ * Centralized Type Definitions for the AI-Powered Stock Prediction and Portfolio Allocation System.
+ * Clean, production-grade domain types for User, Auth, Stock, Prediction, Portfolio, RiskAnalysis, Transaction, Watchlist, and Supabase Database Schemas.
+ */
+
+export * from './database';
+
+// ==========================================
+// 1. ROUTING TYPES
+// ==========================================
+export type PageRoute = 
+  | 'landing'
+  | 'login'
+  | 'register'
+  | 'dashboard'
+  | 'stock-details'
+  | 'portfolio'
+  | 'prediction'
+  | 'risk-analysis'
+  | 'watchlist'
+  | 'profile'
+  | '404';
+
+// ==========================================
+// 2. USER & AUTH TYPES
+// ==========================================
+export type RiskPreference = 'Conservative' | 'Moderate' | 'Aggressive';
+export type InvestmentExperience = 'Beginner' | 'Intermediate' | 'Advanced';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  riskTolerance: RiskPreference;
+  riskPreference: RiskPreference;
+  investmentExperience: InvestmentExperience;
+  avatarUrl: string;
+  joinedDate: string;
+  createdDate: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  riskPreference: RiskPreference;
+  riskTolerance: RiskPreference;
+  investmentExperience: InvestmentExperience;
+  avatarUrl: string;
+  createdDate: string;
+  joinedDate: string;
+}
+
+export interface AuthState {
+  user: UserProfile | null;
+  session: any | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+}
+
+export interface LoginCredentials {
+  email: string;
+  password: string;
+  rememberMe?: boolean;
+}
+
+export interface RegisterCredentials {
+  name: string;
+  email: string;
+  password: string;
+  confirmPassword: string;
+  riskPreference: RiskPreference;
+  investmentExperience: InvestmentExperience;
+}
+
+// ==========================================
+// 3. STOCK & MARKET TYPES
+// ==========================================
+export interface StockItem {
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  volume: string;
+  marketCap: string;
+  sector: string;
+  aiSignal?: 'BUY' | 'SELL' | 'HOLD';
+  aiConfidence?: number;
+}
+
+export interface StockDetails extends StockItem {
+  description: string;
+  peRatio: number;
+  pbRatio: number;
+  dividendYield: number;
+  high52Week: number;
+  low52Week: number;
+  beta: number;
+  historicalPrices: { date: string; open: number; high: number; low: number; close: number; volume: number }[];
+}
+
+export interface MarketIndex {
+  name: string;
+  value: number;
+  change: number;
+  changePercent: number;
+  sparkline: number[];
+}
+
+// ==========================================
+// 4. PREDICTION TYPES (Placeholder Schema)
+// ==========================================
+export interface AiRecommendation {
+  id: string;
+  symbol: string;
+  companyName: string;
+  action: 'Strong Buy' | 'Accumulate' | 'Hold' | 'Reduce Risk';
+  targetPrice: number;
+  currentPrice: number;
+  confidence: number;
+  rationale: string;
+  horizon: string;
+}
+
+export interface ModelPrediction {
+  id: string;
+  symbol: string;
+  predictedPrice: number;
+  currentPrice: number;
+  predictedReturnPercent: number;
+  horizonDays: number;
+  confidenceInterval: { lower: number; upper: number };
+  modelType: 'LSTM' | 'XGBoost' | 'Transformer' | 'Ensemble';
+  updatedAt: string;
+}
+
+// ==========================================
+// 5. PORTFOLIO ALLOCATION TYPES
+// ==========================================
+export interface PortfolioSummary {
+  totalValue: number;
+  totalGain: number;
+  totalGainPercent: number;
+  dailyChange: number;
+  dailyChangePercent: number;
+  aiPredictedAnnualReturn: number;
+  riskScore: number; // 1-100
+}
+
+export interface PortfolioPosition {
+  id: string;
+  symbol: string;
+  companyName: string;
+  shares: number;
+  avgCostPrice: number;
+  currentPrice: number;
+  totalValue: number;
+  totalGain: number;
+  gainPercent: number;
+  allocationPercent: number;
+  targetAllocationPercent: number;
+}
+
+export interface AssetAllocation {
+  category: string;
+  percentage: number;
+  value: number;
+  color: string;
+}
+
+// ==========================================
+// 6. RISK ANALYSIS TYPES
+// ==========================================
+export interface RiskMetric {
+  title: string;
+  value: string | number;
+  benchmark: string | number;
+  status: 'optimal' | 'moderate' | 'warning';
+  description: string;
+}
+
+export interface StressTestResult {
+  scenarioName: string;
+  marketImpactPercent: number;
+  portfolioImpactPercent: number;
+  estimatedDrawdown: number;
+  description: string;
+}
+
+// ==========================================
+// 7. TRANSACTION & ACTIVITY TYPES
+// ==========================================
+export interface ActivityItem {
+  id: string;
+  type: 'BUY' | 'SELL' | 'REBALANCE' | 'PREDICTION_UPDATE';
+  symbol?: string;
+  title: string;
+  description: string;
+  timestamp: string;
+  amount?: string;
+}
+
+export interface Transaction {
+  id: string;
+  type: 'BUY' | 'SELL';
+  symbol: string;
+  shares: number;
+  pricePerShare: number;
+  totalAmount: number;
+  executedAt: string;
+  status: 'COMPLETED' | 'PENDING' | 'CANCELLED';
+}
+
+// ==========================================
+// 8. WATCHLIST TYPES
+// ==========================================
+export interface WatchlistItem {
+  id: string;
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  changePercent: number;
+  addedAt: string;
+  aiTargetPrice?: number;
+  aiSignal?: 'BUY' | 'SELL' | 'HOLD';
+}
+
+// ==========================================
+// 9. API COMMON RESPONSE TYPES
+// ==========================================
+export interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+  errors?: string[];
+  meta?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+  };
+}

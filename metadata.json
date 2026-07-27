@@ -1,0 +1,6 @@
+{
+  "name": "AI Stock Prediction & Portfolio Allocation System",
+  "description": "Frontend UI for AI-Powered Stock Prediction and Portfolio Allocation System major project Phase 1",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
