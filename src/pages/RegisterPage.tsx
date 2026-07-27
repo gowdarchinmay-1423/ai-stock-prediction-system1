@@ -83,7 +83,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
             </div>
             <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Create FinAI Account</h2>
             <p className="text-xs text-slate-500">
-              Major Project Architecture • Register User & Set Initial AI Model Parameters
+              Register account & set investment preferences
             </p>
           </div>
 
@@ -106,9 +106,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
             />
 
             <Input
-              label="Academic Email Address"
+              label="Email Address"
               type="email"
-              placeholder="name@project.edu"
+              placeholder="name@example.com"
               icon={<Mail className="w-4 h-4" />}
               {...register('email')}
               error={errors.email?.message}
@@ -200,7 +200,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
                 </>
               ) : (
                 <>
-                  <span>Complete Registration & Launch UI</span>
+                  <span>Complete Registration</span>
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}

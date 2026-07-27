@@ -33,7 +33,7 @@ export const NotFoundPage: React.FC<Props> = ({ onNavigate }) => {
             </span>
             <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight mt-3">Page Not Found</h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-2 max-w-sm mx-auto leading-relaxed">
-              The requested FinAI route or resource does not exist in Phase 1 frontend navigation.
+              The requested page or route could not be found.
             </p>
           </div>
 

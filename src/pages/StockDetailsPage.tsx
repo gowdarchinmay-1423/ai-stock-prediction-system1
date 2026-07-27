@@ -98,7 +98,7 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
               <Button variant="outline" size="sm" className="w-full text-rose-600 border-rose-200 hover:bg-rose-50">Sell Shares</Button>
             </div>
             <p className="text-[11px] text-slate-500 text-center pt-2">
-              Phase 1 Frontend Order Entry Sandbox.
+              Order execution sandbox mode.
             </p>
           </div>
         </div>

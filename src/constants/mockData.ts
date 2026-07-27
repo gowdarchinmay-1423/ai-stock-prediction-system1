@@ -8,8 +8,8 @@ import { UserProfile, StockItem, MarketIndex, ActivityItem, PortfolioSummary, Ai
 export const MOCK_USER: UserProfile = {
   id: 'usr_chinmay_01',
   name: 'Chinmay Gowda',
-  email: 'chinmay.gowda@project.edu',
-  role: 'Engineering Major Student',
+  email: 'chinmay.gowda@example.com',
+  role: 'Portfolio Investor',
   riskTolerance: 'Moderate',
   riskPreference: 'Moderate',
   investmentExperience: 'Intermediate',

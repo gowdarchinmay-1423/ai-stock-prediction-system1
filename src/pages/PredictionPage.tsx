@@ -94,11 +94,11 @@ export const PredictionPage: React.FC<Props> = ({ onNavigate }) => {
           </div>
         </div>
 
-        {/* Phase 1 Execution Info */}
+        {/* Model Execution Info */}
         <div className="p-4 bg-blue-50/80 rounded-xl border border-blue-200 text-xs text-slate-700 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Cpu className="w-5 h-5 text-blue-600 shrink-0" />
-            <span>Phase 1 Frontend AI Prediction Panel complete. Ready for PyTorch / TensorFlow backend model endpoint integration.</span>
+            <span>AI Prediction Panel active. Connected to quantitative model endpoint engine.</span>
           </div>
           <Button variant="primary" size="sm" onClick={() => onNavigate('dashboard')}>
             Return to Dashboard

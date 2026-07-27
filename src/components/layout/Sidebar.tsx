@@ -41,10 +41,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { logout } = useAuth();
   const navItems = [
     { id: 'dashboard' as PageRoute, label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'stock-details' as PageRoute, label: 'Stock Details', icon: LineChart, badge: 'Phase 1' },
-    { id: 'portfolio' as PageRoute, label: 'Portfolio Allocation', icon: PieChart, badge: 'Phase 1' },
+    { id: 'stock-details' as PageRoute, label: 'Stock Details', icon: LineChart },
+    { id: 'portfolio' as PageRoute, label: 'Portfolio Allocation', icon: PieChart },
     { id: 'prediction' as PageRoute, label: 'AI Prediction', icon: BrainCircuit, badge: 'AI' },
-    { id: 'risk-analysis' as PageRoute, label: 'Risk Analysis', icon: ShieldAlert, badge: 'Phase 1' },
+    { id: 'risk-analysis' as PageRoute, label: 'Risk Analysis', icon: ShieldAlert },
     { id: 'watchlist' as PageRoute, label: 'Watchlist', icon: Eye, badge: '5' },
     { id: 'profile' as PageRoute, label: 'Profile & Settings', icon: User },
   ];
@@ -79,8 +79,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
             {!isCollapsed && (
               <div className="whitespace-nowrap">
-                <h1 className="font-bold text-white text-base tracking-tight leading-none">FinAI System</h1>
-                <span className="text-[10px] text-sky-400 font-medium">Major Project Phase 1</span>
+                <h1 className="font-bold text-white text-base tracking-tight leading-none">FinAI Intelligence</h1>
+                <span className="text-[10px] text-sky-400 font-medium">Stock & Portfolio Intelligence</span>
               </div>
             )}
           </div>

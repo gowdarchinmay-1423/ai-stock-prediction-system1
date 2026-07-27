@@ -68,7 +68,7 @@ export const ProfilePage: React.FC<Props> = ({ onNavigate }) => {
       <PlaceholderCard
         title="User Account & Model Preferences"
         category="Profile Module"
-        description="Manage project user identity, risk tolerance parameters for Markowitz allocation optimization, and investment experience baseline."
+        description="Manage account identity, risk tolerance parameters for portfolio optimization, and investment experience baseline."
         icon={<User className="w-6 h-6" />}
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -81,11 +81,11 @@ export const ProfilePage: React.FC<Props> = ({ onNavigate }) => {
             />
             <div>
               <h3 className="font-bold text-lg text-white">{userName}</h3>
-              <p className="text-xs text-slate-400">{user?.role || 'Academic Researcher'}</p>
+              <p className="text-xs text-slate-400">{user?.role || 'Portfolio Investor'}</p>
             </div>
             <div className="px-3 py-1 bg-blue-500/20 text-sky-300 rounded-full text-xs font-mono border border-sky-400/30 flex items-center gap-1">
               <Calendar className="w-3 h-3" />
-              <span>Created: {user?.joinedDate || 'Major Project'}</span>
+              <span>Created: {user?.joinedDate || '2026'}</span>
             </div>
 
             {/* Logout Action */}
@@ -129,7 +129,7 @@ export const ProfilePage: React.FC<Props> = ({ onNavigate }) => {
                 required
               />
               <Input
-                label="Academic Email"
+                label="Email Address"
                 value={userEmail}
                 onChange={(e) => setUserEmail(e.target.value)}
                 icon={<Mail className="w-4 h-4" />}

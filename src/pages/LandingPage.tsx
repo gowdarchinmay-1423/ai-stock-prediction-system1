@@ -50,7 +50,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold shadow-2xs"
             >
               <Sparkles className="w-4 h-4 text-sky-500" />
-              <span>Final Year Major Project • Phase 1 Architecture</span>
+              <span>AI-Powered Market Intelligence</span>
             </motion.div>
 
             <motion.h1
@@ -68,7 +68,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               transition={{ duration: 0.5, delay: 0.2 }}
               className="text-slate-600 text-base md:text-lg max-w-2xl mx-auto leading-relaxed"
             >
-              An intelligent FinTech major project system combining deep learning neural price forecasting with Markowitz mean-variance portfolio optimization.
+              Analyze markets, explore AI-driven stock insights, evaluate risk, and build smarter investment portfolios through one intelligent platform.
             </motion.p>
 
             <motion.div
@@ -83,7 +83,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate('dashboard')}
                 icon={<ArrowRight className="w-5 h-5" />}
               >
-                Explore Live Dashboard UI
+                Explore Dashboard
               </Button>
               <Button
                 variant="outline"
@@ -91,7 +91,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate('prediction')}
                 icon={<BrainCircuit className="w-5 h-5 text-blue-600" />}
               >
-                View AI Models
+                Explore AI Analysis
               </Button>
             </motion.div>
 
@@ -110,8 +110,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <p className="text-xs text-slate-500 font-medium">Optimization Latency</p>
               </div>
               <div>
-                <p className="text-2xl font-extrabold text-emerald-600">Phase 1</p>
-                <p className="text-xs text-slate-500 font-medium">Frontend UI Complete</p>
+                <p className="text-2xl font-extrabold text-emerald-600">24/7</p>
+                <p className="text-xs text-slate-500 font-medium">Market Analytics</p>
               </div>
             </div>
           </div>
@@ -171,7 +171,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               Complete FinTech Analytical Suite
             </h2>
             <p className="text-slate-600 text-sm mt-2">
-              Everything required for Phase 1 major project presentation and UI validation.
+              Advanced tools for market tracking, asset allocation, and predictive modeling.
             </p>
           </div>
 
@@ -216,34 +216,34 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <div className="space-y-6">
               <span className="text-xs font-bold text-[#2563EB] uppercase tracking-wider">Engineering Excellence</span>
               <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">
-                Why Choose Our Major Project Architecture?
+                Why Choose FinAI Intelligence?
               </h2>
               <p className="text-slate-600 text-sm leading-relaxed">
-                Engineered with modular React TypeScript design patterns, strict UI accessibility standards, responsive mobile drawer controls, and production-ready clean aesthetics.
+                Built with robust design patterns, responsive interaction controls, real-time data integration, and high-performance analytics.
               </p>
 
               <div className="space-y-3 pt-2">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm">Clean React Modular Hierarchy</h4>
-                    <p className="text-xs text-slate-500">Reusable cards, input controls, custom SVGs, and responsive sidebar navigation.</p>
+                    <h4 className="font-bold text-slate-900 text-sm">Modern High-Performance Interface</h4>
+                    <p className="text-xs text-slate-500">Responsive UI controls with instant market metrics and interactive charts.</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm">Zero Fake Auth or Backend Noise</h4>
-                    <p className="text-xs text-slate-500">Strictly follows Phase 1 frontend requirements without unnecessary mock DB overhead.</p>
+                    <h4 className="font-bold text-slate-900 text-sm">Live Market Data Integration</h4>
+                    <p className="text-xs text-slate-500">Connected to Indian stock markets (NSE) with real-time ticker prices.</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm">FinTech High Contrast Aesthetic</h4>
-                    <p className="text-xs text-slate-500">Tailored color palette with #2563EB primary, #0F172A slate secondary, and #38BDF8 sky accents.</p>
+                    <h4 className="font-bold text-slate-900 text-sm">High-Contrast Professional Aesthetic</h4>
+                    <p className="text-xs text-slate-500">Refined color palette and clean charts designed for visual clarity.</p>
                   </div>
                 </div>
               </div>
@@ -252,30 +252,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             {/* Quick Interactive Nav Matrix */}
             <div className="bg-[#0F172A] text-white rounded-3xl p-8 border border-slate-800 shadow-2xl space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-                <h3 className="font-bold text-lg text-white">System Page Directory</h3>
+                <h3 className="font-bold text-lg text-white">Platform Capabilities</h3>
                 <span className="text-xs font-semibold text-sky-400 bg-sky-500/10 px-2.5 py-1 rounded-full border border-sky-400/20">
-                  11 Pages Implemented
+                  Live Modules
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {[
-                  { name: '1. Landing Page', id: 'landing' as PageRoute },
-                  { name: '2. Login Page', id: 'login' as PageRoute },
-                  { name: '3. Register Page', id: 'register' as PageRoute },
-                  { name: '4. Dashboard UI', id: 'dashboard' as PageRoute },
-                  { name: '5. Stock Details', id: 'stock-details' as PageRoute },
-                  { name: '6. Portfolio Allocation', id: 'portfolio' as PageRoute },
-                  { name: '7. AI Prediction Engine', id: 'prediction' as PageRoute },
-                  { name: '8. Risk Analysis', id: 'risk-analysis' as PageRoute },
-                  { name: '9. Watchlist Page', id: 'watchlist' as PageRoute },
-                  { name: '10. User Profile', id: 'profile' as PageRoute },
-                  { name: '11. 404 Error Page', id: '404' as PageRoute },
+                  { name: 'Market Dashboard', id: 'dashboard' as PageRoute },
+                  { name: 'Stock Analysis', id: 'stock-details' as PageRoute },
+                  { name: 'Portfolio Allocation', id: 'portfolio' as PageRoute },
+                  { name: 'AI Price Prediction', id: 'prediction' as PageRoute },
+                  { name: 'Risk Analytics', id: 'risk-analysis' as PageRoute },
+                  { name: 'Stock Watchlist', id: 'watchlist' as PageRoute },
                 ].map((pg) => (
                   <button
                     key={pg.id}
                     onClick={() => onNavigate(pg.id)}
-                    className="p-2.5 rounded-xl bg-slate-800/80 hover:bg-blue-600 text-slate-300 hover:text-white text-left font-medium transition-all flex items-center justify-between"
+                    className="p-3 rounded-xl bg-slate-800/80 hover:bg-blue-600 text-slate-300 hover:text-white text-left font-medium transition-all flex items-center justify-between"
                   >
                     <span>{pg.name}</span>
                     <ArrowRight className="w-3.5 h-3.5 opacity-60" />
@@ -291,10 +286,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
       <section className="py-16 bg-gradient-to-r from-[#0F172A] via-blue-950 to-[#0F172A] text-white border-t border-slate-800">
         <div className="max-w-5xl mx-auto px-4 text-center space-y-6">
           <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
-            Ready to Inspect the Major Project Frontend?
+            Ready to Make Smarter Market Decisions?
           </h2>
           <p className="text-slate-300 text-sm max-w-2xl mx-auto leading-relaxed">
-            Navigate through all 11 pages, explore the interactive dashboard components, inspect the AI signal callouts, and review the risk metrics.
+            Explore market insights, track stocks, analyze risk, and manage your portfolio from one intelligent dashboard.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
             <Button
@@ -303,15 +298,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('dashboard')}
               icon={<ArrowRight className="w-5 h-5 text-slate-900" />}
             >
-              Launch Dashboard UI
+              Open Dashboard
             </Button>
             <Button
               variant="outline"
               size="lg"
-              onClick={() => onNavigate('register')}
+              onClick={() => onNavigate('prediction')}
               className="border-slate-700 text-white hover:bg-slate-800"
             >
-              Test Register Page
+              Explore AI Analysis
             </Button>
           </div>
         </div>

@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, onNavigate }) => {
             <div className="flex items-center gap-1.5">
               <span className="font-bold text-slate-900 text-lg tracking-tight">FinAI</span>
               <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 bg-blue-50 text-[#2563EB] rounded border border-blue-200">
-                Major Project
+                System
               </span>
             </div>
             <p className="text-[10px] text-slate-500 font-medium leading-none">Stock & Portfolio Allocation</p>
@@ -49,13 +49,13 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, onNavigate }) => {
             className="hover:text-[#2563EB] transition-colors flex items-center gap-1"
           >
             <LayoutDashboard className="w-4 h-4" />
-            Dashboard UI
+            Dashboard
           </button>
           <button
             onClick={() => onNavigate('prediction')}
             className="hover:text-[#2563EB] transition-colors"
           >
-            AI Models
+            AI Analysis
           </button>
           <button
             onClick={() => onNavigate('risk-analysis')}

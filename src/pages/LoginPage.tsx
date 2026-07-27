@@ -96,7 +96,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             </div>
             <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Sign In to FinAI</h2>
             <p className="text-xs text-slate-500">
-              Major Project Architecture • Access Dashboard & Model Analytics
+              Sign in to access market intelligence & portfolio analytics
             </p>
           </div>
 
@@ -111,9 +111,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
             <div>
               <Input
-                label="Academic / Email Address"
+                label="Email Address"
                 type="email"
-                placeholder="name@project.edu"
+                placeholder="name@example.com"
                 icon={<Mail className="w-4 h-4" />}
                 {...register('email')}
                 error={errors.email?.message}
@@ -174,11 +174,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             </Button>
           </form>
 
-          {/* Academic Info Banner */}
+          {/* Auth Info Banner */}
           <div className="p-3 bg-blue-50/80 rounded-xl border border-blue-100 text-xs text-slate-600 flex items-start gap-2.5">
             <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
             <p className="leading-snug">
-              <strong>Supabase Auth Active:</strong> Authenticates directly with Supabase Auth. Enter your registered email and password to access the project dashboard.
+              <strong>Supabase Auth Active:</strong> Authenticates directly with Supabase Auth. Enter your registered email and password to access the dashboard.
             </p>
           </div>
 
@@ -208,7 +208,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onNavigate }) => {
             <div className="text-center space-y-1">
               <h3 className="font-extrabold text-slate-900 text-lg">Reset Password</h3>
               <p className="text-xs text-slate-500">
-                Enter your academic email to receive a password recovery link.
+                Enter your email address to receive a password recovery link.
               </p>
             </div>
 

@@ -36,7 +36,7 @@ export const PlaceholderCard: React.FC<PlaceholderCardProps> = ({
                 {category}
               </span>
               <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
-                Phase 1 UI Ready
+                Active Module
               </span>
             </div>
             <h2 className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">{title}</h2>
