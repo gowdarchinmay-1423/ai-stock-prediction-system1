@@ -99,7 +99,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate }) => {
             <Input
               label="Full Name"
               type="text"
-              placeholder="e.g. Chinmay Gowda"
+              placeholder="e.g. Arjun Mehta"
               icon={<User className="w-4 h-4" />}
               {...register('name')}
               error={errors.name?.message}
