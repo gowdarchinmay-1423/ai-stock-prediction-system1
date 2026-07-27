@@ -6,6 +6,7 @@
 import React from 'react';
 import { DollarSign, TrendingUp, Sparkles, ShieldCheck, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { PortfolioSummary } from '../../types';
+import { formatCurrency } from '../../utils/formatters';
 
 interface Props {
   summary: PortfolioSummary;
@@ -23,11 +24,11 @@ export const PortfolioSummaryCards: React.FC<Props> = ({ summary }) => {
           </div>
         </div>
         <p className="text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">
-          ${summary.totalValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          {formatCurrency(summary.totalValue)}
         </p>
         <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-600">
           <ArrowUpRight className="w-4 h-4" />
-          <span>+${summary.dailyChange.toLocaleString()} ({summary.dailyChangePercent}%) Today</span>
+          <span>+{formatCurrency(summary.dailyChange)} ({summary.dailyChangePercent}%) Today</span>
         </div>
       </div>
 
@@ -40,7 +41,7 @@ export const PortfolioSummaryCards: React.FC<Props> = ({ summary }) => {
           </div>
         </div>
         <p className="text-2xl lg:text-3xl font-extrabold text-emerald-600 tracking-tight">
-          +${summary.totalGain.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+          +{formatCurrency(summary.totalGain)}
         </p>
         <div className="flex items-center gap-1.5 mt-2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md inline-flex border border-emerald-200/60">
           <span>+{summary.totalGainPercent}% Total Cumulative Gain</span>

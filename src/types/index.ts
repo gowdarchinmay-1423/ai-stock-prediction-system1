@@ -89,8 +89,17 @@ export interface StockItem {
   volume: string;
   marketCap: string;
   sector: string;
+  currency?: string;
   aiSignal?: 'BUY' | 'SELL' | 'HOLD';
   aiConfidence?: number;
+}
+
+export interface StockSearchResult {
+  symbol: string;
+  displaySymbol: string;
+  name: string;
+  exchange: string;
+  type: string;
 }
 
 export interface StockDetails extends StockItem {

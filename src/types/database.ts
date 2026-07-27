@@ -34,6 +34,8 @@ export interface DbWatchlist {
   ai_signal?: 'BUY' | 'SELL' | 'HOLD' | null;
   ai_target_price?: number | null;
   ai_confidence?: number | null;
+  market_cap?: string | null;
+  volume?: string | null;
   created_at: string;
 }
 

@@ -7,6 +7,7 @@ import React from 'react';
 import { AiRecommendation } from '../../types';
 import { Sparkles, ArrowUpRight, ShieldAlert, Cpu } from 'lucide-react';
 import { Badge } from '../ui/Badge';
+import { formatCurrency } from '../../utils/formatters';
 
 interface Props {
   recommendations: AiRecommendation[];
@@ -60,7 +61,7 @@ export const AiRecommendationPlaceholder: React.FC<Props> = ({ recommendations }
             <div className="mt-4 pt-3 border-t border-slate-700/60 flex items-center justify-between text-xs">
               <div>
                 <span className="text-[10px] text-slate-400 block">Target Price</span>
-                <span className="font-extrabold text-sky-300">${rec.targetPrice.toFixed(2)}</span>
+                <span className="font-extrabold text-sky-300">{formatCurrency(rec.targetPrice)}</span>
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-slate-400 block">AI Confidence</span>

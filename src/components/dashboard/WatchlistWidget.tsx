@@ -7,6 +7,7 @@ import React from 'react';
 import { StockItem, PageRoute } from '../../types';
 import { Badge } from '../ui/Badge';
 import { ArrowUpRight, ArrowDownRight, ChevronRight, Eye } from 'lucide-react';
+import { formatCurrency } from '../../utils/formatters';
 
 interface Props {
   watchlist: StockItem[];
@@ -68,7 +69,7 @@ export const WatchlistWidget: React.FC<Props> = ({ watchlist, onNavigate }) => {
               </div>
 
               <div className="text-right">
-                <p className="font-extrabold text-slate-900 text-xs">${stock.price.toFixed(2)}</p>
+                <p className="font-extrabold text-slate-900 text-xs">{formatCurrency(stock.price, stock.currency || 'INR')}</p>
                 <div
                   className={`text-[11px] font-semibold flex items-center justify-end gap-0.5 ${
                     isPositive ? 'text-emerald-600' : 'text-rose-600'

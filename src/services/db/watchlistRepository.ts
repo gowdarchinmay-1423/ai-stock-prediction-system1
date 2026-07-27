@@ -18,8 +18,8 @@ export class WatchlistRepository {
       price: Number(row.price),
       change: Number(row.change),
       changePercent: Number(row.change_percent),
-      volume: '—',
-      marketCap: '—',
+      volume: row.volume || '—',
+      marketCap: row.market_cap || (row as any).marketCap || '—',
       sector: row.sector || 'General',
       aiSignal: (row.ai_signal as 'BUY' | 'SELL' | 'HOLD') || 'HOLD',
       aiConfidence: row.ai_confidence ? Number(row.ai_confidence) : 80,
@@ -69,7 +69,7 @@ export class WatchlistRepository {
       throw new Error('User ID is required to add stock to watchlist.');
     }
 
-    const payload = {
+    const payload: Record<string, any> = {
       user_id: userId,
       symbol: stock.symbol.toUpperCase(),
       name: stock.name,
@@ -81,6 +81,10 @@ export class WatchlistRepository {
       ai_confidence: stock.aiConfidence || 80,
     };
 
+    if (stock.marketCap && stock.marketCap !== '—') {
+      payload.market_cap = stock.marketCap;
+    }
+
     const { error } = await databaseService.executeQuery(async () => {
       const res = await supabase!
         .from('watchlist')
@@ -89,6 +93,20 @@ export class WatchlistRepository {
     });
 
     if (error) {
+      // If error is due to missing market_cap column in schema, retry without market_cap
+      if (payload.market_cap && typeof error === 'string' && error.includes('market_cap')) {
+        delete payload.market_cap;
+        const retryRes = await databaseService.executeQuery(async () => {
+          return await supabase!
+            .from('watchlist')
+            .upsert(payload, { onConflict: 'user_id,symbol' });
+        });
+        if (retryRes.error) {
+          console.error('[Watchlist Repository] Error adding stock:', retryRes.error);
+          throw new Error(retryRes.error);
+        }
+        return true;
+      }
       console.error('[Watchlist Repository] Error adding stock:', error);
       throw new Error(error);
     }

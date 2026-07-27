@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/Badge';
 import { PageRoute } from '../types';
 import { MOCK_WATCHLIST } from '../constants/mockData';
 import { LineChart, TrendingUp, DollarSign, Layers, Activity, Volume2, Shield, ArrowUpRight, ArrowDownRight, Search } from 'lucide-react';
+import { formatCurrency } from '../utils/formatters';
 
 interface Props {
   onNavigate: (route: PageRoute) => void;
@@ -59,10 +60,10 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
           </div>
 
           <div className="text-left md:text-right">
-            <span className="text-3xl font-extrabold text-white">${activeStock.price.toFixed(2)}</span>
+            <span className="text-3xl font-extrabold text-white">{formatCurrency(activeStock.price, (activeStock as any).currency || 'INR')}</span>
             <div className="flex items-center md:justify-end gap-1 text-xs font-bold text-emerald-400 mt-1">
               <ArrowUpRight className="w-4 h-4" />
-              <span>+${activeStock.change} (+{activeStock.changePercent}%) Today</span>
+              <span>+{formatCurrency(activeStock.change, (activeStock as any).currency || 'INR')} (+{activeStock.changePercent}%) Today</span>
             </div>
           </div>
         </div>
@@ -72,10 +73,10 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
           {/* Key Fundamentals Card */}
           <div className="bg-slate-50 p-5 rounded-xl border border-slate-200/80 space-y-3">
             <h4 className="font-bold text-slate-900 text-sm pb-2 border-b border-slate-200">Financial Metrics</h4>
-            <div className="flex justify-between text-xs"><span className="text-slate-500">52-Week Range</span><span className="font-bold text-slate-800">$75.20 - $140.76</span></div>
+            <div className="flex justify-between text-xs"><span className="text-slate-500">52-Week Range</span><span className="font-bold text-slate-800">₹75.20 - ₹140.76</span></div>
             <div className="flex justify-between text-xs"><span className="text-slate-500">P/E Ratio</span><span className="font-bold text-slate-800">42.8x</span></div>
             <div className="flex justify-between text-xs"><span className="text-slate-500">Beta (Volatility)</span><span className="font-bold text-slate-800">1.45</span></div>
-            <div className="flex justify-between text-xs"><span className="text-slate-500">EPS (TTM)</span><span className="font-bold text-slate-800">$3.02</span></div>
+            <div className="flex justify-between text-xs"><span className="text-slate-500">EPS (TTM)</span><span className="font-bold text-slate-800">₹3.02</span></div>
           </div>
 
           {/* AI Neural Net Analysis Card */}
@@ -84,7 +85,7 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
               <span>AI Neural Forecast</span>
               <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded font-mono">30-DAY</span>
             </h4>
-            <div className="flex justify-between text-xs"><span className="text-slate-600">Predicted Target</span><span className="font-bold text-blue-700">${(activeStock.price * 1.12).toFixed(2)}</span></div>
+            <div className="flex justify-between text-xs"><span className="text-slate-600">Predicted Target</span><span className="font-bold text-blue-700">{formatCurrency(activeStock.price * 1.12, (activeStock as any).currency || 'INR')}</span></div>
             <div className="flex justify-between text-xs"><span className="text-slate-600">Model Confidence</span><span className="font-bold text-emerald-700">{activeStock.aiConfidence}% Confidence</span></div>
             <div className="flex justify-between text-xs"><span className="text-slate-600">RSI Signal</span><span className="font-bold text-slate-800">62.4 (Neutral-Bullish)</span></div>
             <div className="flex justify-between text-xs"><span className="text-slate-600">MACD Crossover</span><span className="font-bold text-emerald-600">Positive Crossover</span></div>

@@ -69,7 +69,7 @@ export const ChartsPlaceholder: React.FC = () => {
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
             <XAxis dataKey="date" stroke="#94A3B8" fontSize={12} tickLine={false} />
-            <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} tickFormatter={(v) => `$${v/1000}k`} />
+            <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} tickFormatter={(v) => `₹${v/1000}k`} />
             <Tooltip
               contentStyle={{
                 backgroundColor: '#0F172A',
@@ -79,7 +79,7 @@ export const ChartsPlaceholder: React.FC = () => {
                 fontSize: '12px',
                 boxShadow: '0 10px 15px -3px rgba(0,0,0,0.3)',
               }}
-              formatter={(value: number) => [`$${value.toLocaleString()}`, '']}
+              formatter={(value: number) => [`₹${value.toLocaleString('en-IN')}`, '']}
             />
             <Legend
               verticalAlign="top"

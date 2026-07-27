@@ -46,9 +46,25 @@ const sanitizeSupabaseUrl = (url: string | undefined | null): string => {
   return cleaned;
 };
 
+const sanitizeApiBaseUrl = (rawUrl: string): string => {
+  if (!rawUrl || rawUrl.includes('localhost') || rawUrl.includes('127.0.0.1')) {
+    return 'https://finai-backend-4ek0.onrender.com/api/v1';
+  }
+  let cleaned = rawUrl.trim().replace(/\/+$/, '');
+  if (!cleaned.endsWith('/api/v1')) {
+    if (cleaned.endsWith('/api')) {
+      cleaned = `${cleaned}/v1`;
+    } else {
+      cleaned = `${cleaned}/api/v1`;
+    }
+  }
+  return cleaned;
+};
+
 const rawSupabaseUrl = getEnvVar('VITE_SUPABASE_URL', '');
 const supabaseUrl = sanitizeSupabaseUrl(rawSupabaseUrl);
 const supabaseAnonKey = getEnvVar('VITE_SUPABASE_ANON_KEY', '').trim();
+const apiBaseUrl = sanitizeApiBaseUrl(getEnvVar('VITE_API_BASE_URL', 'https://finai-backend-4ek0.onrender.com/api/v1'));
 
 const isDev = Boolean((import.meta as any)?.env?.DEV ?? true);
 const isProd = Boolean((import.meta as any)?.env?.PROD ?? false);
@@ -65,7 +81,7 @@ export const env: EnvironmentConfig = {
     ),
   },
   api: {
-    baseUrl: getEnvVar('VITE_API_BASE_URL', 'http://localhost:8000/api/v1'),
+    baseUrl: apiBaseUrl,
     timeout: 15000,
   },
   app: {

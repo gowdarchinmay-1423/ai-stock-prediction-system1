@@ -11,6 +11,7 @@ import { Badge } from '../components/ui/Badge';
 import { PageRoute } from '../types';
 import { MOCK_PORTFOLIO_ALLOCATION_DATA, MOCK_PORTFOLIO_SUMMARY } from '../constants/mockData';
 import { PieChart, Layers, RefreshCw, CheckCircle2, ShieldCheck, ArrowRight } from 'lucide-react';
+import { formatCurrency } from '../utils/formatters';
 
 interface Props {
   onNavigate: (route: PageRoute) => void;
@@ -29,7 +30,7 @@ export const PortfolioPage: React.FC<Props> = ({ onNavigate }) => {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
             <span className="text-xs text-slate-500 font-semibold uppercase">Total Capital Allocated</span>
-            <p className="text-2xl font-extrabold text-slate-900 mt-1">${MOCK_PORTFOLIO_SUMMARY.totalValue.toLocaleString()}</p>
+            <p className="text-2xl font-extrabold text-slate-900 mt-1">{formatCurrency(MOCK_PORTFOLIO_SUMMARY.totalValue)}</p>
           </div>
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
             <span className="text-xs text-slate-500 font-semibold uppercase">Target Sharpe Ratio</span>
@@ -70,7 +71,7 @@ export const PortfolioPage: React.FC<Props> = ({ onNavigate }) => {
                   <span className="font-bold text-slate-800">{item.name}</span>
                 </div>
                 <div className="flex items-center gap-6">
-                  <span className="text-slate-500 font-mono">${((MOCK_PORTFOLIO_SUMMARY.totalValue * item.value) / 100).toLocaleString('en-US', { maximumFractionDigits: 0 })}</span>
+                  <span className="text-slate-500 font-mono">{formatCurrency((MOCK_PORTFOLIO_SUMMARY.totalValue * item.value) / 100)}</span>
                   <span className="font-extrabold text-slate-900 w-12 text-right">{item.value}%</span>
                 </div>
               </div>

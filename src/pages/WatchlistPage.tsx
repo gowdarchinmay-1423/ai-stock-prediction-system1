@@ -9,10 +9,11 @@ import { PlaceholderCard } from '../components/ui/PlaceholderCard';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
-import { PageRoute, StockItem } from '../types';
+import { PageRoute, StockItem, StockSearchResult } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import watchlistRepository from '../services/db/watchlistRepository';
 import stockService from '../services/stockService';
+import { formatCurrency, formatMarketCap } from '../utils/formatters';
 import {
   Eye,
   Plus,
@@ -24,6 +25,7 @@ import {
   AlertCircle,
   BookmarkPlus,
   RefreshCw,
+  Search,
 } from 'lucide-react';
 
 interface Props {
@@ -44,6 +46,10 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [deletingSymbol, setDeletingSymbol] = useState<string | null>(null);
 
+  // Search autocomplete states
+  const [searchResults, setSearchResults] = useState<StockSearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState<boolean>(false);
+
   const fetchWatchlist = useCallback(async () => {
     if (!user?.id) {
       setWatchlist([]);
@@ -57,6 +63,39 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
     try {
       const items = await watchlistRepository.getWatchlist(user.id);
       setWatchlist(items);
+
+      // Hydrate / enrich stock market cap and live pricing for any items missing marketCap
+      if (items.length > 0) {
+        Promise.all(
+          items.map(async (item) => {
+            try {
+              const liveDetails = await stockService.getStockDetails(item.symbol);
+              if (liveDetails) {
+                return {
+                  ...item,
+                  price: liveDetails.price || item.price,
+                  change: liveDetails.change !== undefined ? liveDetails.change : item.change,
+                  changePercent: liveDetails.changePercent !== undefined ? liveDetails.changePercent : item.changePercent,
+                  marketCap: (liveDetails.marketCap && liveDetails.marketCap !== '—') ? liveDetails.marketCap : item.marketCap,
+                  volume: (liveDetails.volume && liveDetails.volume !== '—') ? liveDetails.volume : item.volume,
+                  sector: liveDetails.sector || item.sector,
+                  currency: liveDetails.currency || item.currency,
+                };
+              }
+            } catch (e) {
+              console.warn(`[WatchlistPage] Could not fetch live market details for '${item.symbol}':`, e);
+            }
+            return item;
+          })
+        ).then((enrichedItems) => {
+          setWatchlist((currentList) =>
+            currentList.map((cur) => {
+              const enriched = enrichedItems.find((e) => e.symbol.toUpperCase() === cur.symbol.toUpperCase());
+              return enriched || cur;
+            })
+          );
+        });
+      }
     } catch (err: any) {
       console.error('[WatchlistPage] Error fetching user watchlist:', err);
       setError(err.message || 'Failed to load watchlist from database.');
@@ -69,47 +108,118 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
     fetchWatchlist();
   }, [fetchWatchlist]);
 
-  const handleAddStock = async () => {
+  // Debounced stock symbol / company name live search
+  useEffect(() => {
+    const query = newSymbol.trim();
+    if (query.length < 2) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const results = await stockService.searchStocks(query);
+        setSearchResults(results);
+      } catch (err) {
+        console.error('[WatchlistPage] Search error:', err);
+        setSearchResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [newSymbol]);
+
+  const handleAddStock = async (overrideQuery?: string) => {
     if (!user?.id) {
       setAddError('You must be logged in to modify your watchlist.');
       return;
     }
 
-    const trimmedSymbol = newSymbol.trim().toUpperCase();
-    if (!trimmedSymbol) {
-      setAddError('Please enter a ticker symbol.');
-      return;
-    }
-
-    // Duplicate check
-    const isDuplicate = watchlist.some((s) => s.symbol.toUpperCase() === trimmedSymbol);
-    if (isDuplicate) {
-      setAddError('This stock is already in your watchlist.');
+    const query = (overrideQuery || newSymbol).trim();
+    if (!query) {
+      setAddError('Please enter a stock symbol or company name.');
       return;
     }
 
     setIsAdding(true);
     setAddError(null);
+    setSearchResults([]);
 
+    let resolvedStock: StockItem | null = null;
+    let targetTicker = query.toUpperCase();
+
+    // Step 1: Attempt direct stock details lookup for exact symbol match (e.g., RELIANCE, TCS)
     try {
-      const resolvedStock = await stockService.getStockDetails(trimmedSymbol);
-      if (!resolvedStock || !resolvedStock.name || resolvedStock.price === undefined) {
-        setAddError(
-          `Unable to resolve market data for ticker '${trimmedSymbol}'. Please enter a valid stock symbol (e.g., RELIANCE, TCS, INFY, HDFCBANK, SBIN, ITC).`
-        );
-        setIsAdding(false);
-        return;
+      resolvedStock = await stockService.getStockDetails(targetTicker);
+    } catch {
+      // If direct symbol lookup fails, fall through to search endpoint
+      resolvedStock = null;
+    }
+
+    // Step 2: If direct lookup failed, search backend by query string (e.g. company name "Angel One")
+    if (!resolvedStock) {
+      try {
+        const searchMatches = await stockService.searchStocks(query);
+        if (searchMatches && searchMatches.length > 0) {
+          // Find best candidate
+          const exactDisplayMatch = searchMatches.find(
+            (m) => (m.displaySymbol || m.symbol).toUpperCase() === query.toUpperCase()
+          );
+          const nameMatch = searchMatches.find(
+            (m) => m.name && m.name.toLowerCase().includes(query.toLowerCase())
+          );
+          const bestCandidate = exactDisplayMatch || nameMatch || searchMatches[0];
+
+          targetTicker = (bestCandidate.displaySymbol || bestCandidate.symbol).replace(/\.(NS|BO)$/, '').toUpperCase();
+          resolvedStock = await stockService.getStockDetails(targetTicker);
+        }
+      } catch (searchErr: any) {
+        console.error('[WatchlistPage] Search fallback error:', searchErr);
       }
+    }
 
+    // Step 3: Check if stock was resolved successfully
+    if (!resolvedStock || !resolvedStock.name || resolvedStock.price === undefined) {
+      setAddError(
+        `Unable to resolve market data for '${query}'. Please enter a valid stock symbol or company name (e.g., RELIANCE, TCS, INFY, Angel One, HDFC Bank).`
+      );
+      setIsAdding(false);
+      return;
+    }
+
+    // Step 4: Duplicate check
+    const isDuplicate = watchlist.some((s) => s.symbol.toUpperCase() === resolvedStock!.symbol.toUpperCase());
+    if (isDuplicate) {
+      setAddError(`Stock '${resolvedStock.symbol}' is already in your watchlist.`);
+      setIsAdding(false);
+      return;
+    }
+
+    // Step 5: Persist resolved stock item to Supabase database
+    try {
       await watchlistRepository.addToWatchlist(user.id, resolvedStock);
-      await fetchWatchlist();
+    } catch (dbErr: any) {
+      console.error('[WatchlistPage] Database error adding stock to watchlist:', dbErr);
+      setAddError(
+        `Market data resolved for '${resolvedStock.symbol}', but failed to save to watchlist database: ${dbErr.message || 'Database error.'}`
+      );
+      setIsAdding(false);
+      return;
+    }
 
+    // Step 6: Refresh watchlist from database and close modal
+    try {
+      await fetchWatchlist();
       setNewSymbol('');
+      setSearchResults([]);
       setAddError(null);
       setIsAddModalOpen(false);
-    } catch (err: any) {
-      console.error('[WatchlistPage] Error adding stock:', err);
-      setAddError(err.message || 'Failed to add stock to watchlist.');
+    } catch (refreshErr: any) {
+      console.error('[WatchlistPage] Error refreshing watchlist:', refreshErr);
     } finally {
       setIsAdding(false);
     }
@@ -269,7 +379,7 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
                           <span className="text-[11px] text-slate-400">{stock.name}</span>
                         </div>
                       </td>
-                      <td className="p-3.5 font-extrabold text-slate-900">${stock.price.toFixed(2)}</td>
+                      <td className="p-3.5 font-extrabold text-slate-900">{formatCurrency(stock.price, stock.currency || 'INR')}</td>
                       <td className="p-3.5">
                         <span
                           className={`inline-flex items-center gap-0.5 font-bold ${
@@ -285,7 +395,7 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
                           {stock.changePercent}%
                         </span>
                       </td>
-                      <td className="p-3.5 text-slate-600">{stock.marketCap}</td>
+                      <td className="p-3.5 text-slate-700 font-semibold">{formatMarketCap(stock.marketCap, stock.currency || 'INR')}</td>
                       <td className="p-3.5">
                         {stock.aiSignal && (
                           <Badge
@@ -340,13 +450,14 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
             if (!isAdding) {
               setIsAddModalOpen(false);
               setAddError(null);
+              setSearchResults([]);
             }
           }}
-          title="Add Symbol to Watchlist"
+          title="Add Stock to Watchlist"
         >
           <div className="space-y-4">
             <p className="text-xs text-slate-600 leading-snug">
-              Search stock ticker symbols to add to your persistent user watchlist.
+              Search by company name or stock ticker (e.g., Angel One, RELIANCE, TCS, INFY, HDFC Bank) to add to your watchlist.
             </p>
 
             {addError && (
@@ -356,22 +467,64 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
               </div>
             )}
 
-            <input
-              type="text"
-              placeholder="e.g. GOOGL, AMD, META, NVDA, TSLA"
-              value={newSymbol}
-              onChange={(e) => {
-                setNewSymbol(e.target.value);
-                if (addError) setAddError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !isAdding) {
-                  handleAddStock();
-                }
-              }}
-              disabled={isAdding}
-              className="w-full p-2.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:bg-slate-100"
-            />
+            <div className="relative">
+              <div className="relative flex items-center">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="e.g. Angel One, RELIANCE, TCS, INFY, HDFCBANK"
+                  value={newSymbol}
+                  onChange={(e) => {
+                    setNewSymbol(e.target.value);
+                    if (addError) setAddError(null);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !isAdding) {
+                      handleAddStock();
+                    }
+                  }}
+                  disabled={isAdding}
+                  className="w-full pl-9 pr-8 p-2.5 rounded-lg border border-slate-300 text-xs text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:bg-slate-100"
+                />
+                {isSearching && (
+                  <Loader2 className="w-4 h-4 text-blue-600 animate-spin absolute right-3 pointer-events-none" />
+                )}
+              </div>
+
+              {/* Autocomplete suggestions dropdown */}
+              {searchResults.length > 0 && !isAdding && (
+                <div className="absolute left-0 right-0 top-full mt-1.5 max-h-52 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white shadow-xl z-50">
+                  <div className="px-3 py-1.5 bg-slate-50 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                    Matching Results ({searchResults.length})
+                  </div>
+                  {searchResults.map((item) => {
+                    const cleanSymbol = (item.displaySymbol || item.symbol).replace(/\.(NS|BO)$/, '');
+                    return (
+                      <button
+                        key={item.symbol}
+                        type="button"
+                        onClick={() => {
+                          setNewSymbol(cleanSymbol);
+                          setSearchResults([]);
+                          handleAddStock(cleanSymbol);
+                        }}
+                        className="w-full px-3 py-2.5 hover:bg-blue-50/80 text-left flex items-center justify-between text-xs transition-colors group"
+                      >
+                        <div className="truncate pr-2">
+                          <span className="font-extrabold text-slate-900 mr-2 group-hover:text-blue-700">
+                            {cleanSymbol}
+                          </span>
+                          <span className="text-slate-600 text-[11px] truncate">{item.name}</span>
+                        </div>
+                        <span className="text-[10px] font-bold text-slate-400 uppercase bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                          {item.exchange || 'NSE'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <Button
@@ -380,6 +533,7 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
                 onClick={() => {
                   setIsAddModalOpen(false);
                   setAddError(null);
+                  setSearchResults([]);
                 }}
                 disabled={isAdding}
               >
@@ -389,11 +543,11 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={handleAddStock}
+                onClick={() => handleAddStock()}
                 disabled={isAdding}
                 icon={isAdding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
               >
-                {isAdding ? 'Adding...' : 'Add Symbol'}
+                {isAdding ? 'Adding...' : 'Add Stock'}
               </Button>
             </div>
           </div>
