@@ -115,6 +115,44 @@ export class WatchlistRepository {
   }
 
   /**
+   * Update a stock item in watchlist (e.g., market_cap, price)
+   */
+  public async updateWatchlistItem(userId: string, stock: StockItem): Promise<boolean> {
+    if (!databaseService.isConfigured() || !supabase) {
+      return false;
+    }
+    if (!userId) {
+      return false;
+    }
+
+    const payload: Record<string, any> = {
+      price: stock.price,
+      change: stock.change,
+      change_percent: stock.changePercent,
+    };
+
+    if (stock.marketCap && stock.marketCap !== '—') {
+      payload.market_cap = stock.marketCap;
+    }
+
+    const { error } = await databaseService.executeQuery(async () => {
+      const res = await supabase!
+        .from('watchlist')
+        .update(payload)
+        .eq('user_id', userId)
+        .eq('symbol', stock.symbol.toUpperCase());
+      return res;
+    });
+
+    if (error) {
+      console.warn('[Watchlist Repository] Error updating stock:', error);
+      return false;
+    }
+
+    return true;
+  }
+
+  /**
    * Remove a stock from watchlist by symbol
    */
   public async removeFromWatchlist(userId: string, symbol: string): Promise<boolean> {

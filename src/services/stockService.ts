@@ -28,6 +28,15 @@ export class StockService {
       const resolvedSymbol = data.symbol || rawSymbol;
       const price = typeof data.price === 'number' ? data.price : Number(data.price || 0);
 
+      const rawCap =
+        typeof data.rawMarketCap === 'number'
+          ? data.rawMarketCap
+          : typeof data.marketCap === 'number'
+          ? data.marketCap
+          : typeof data.market_cap === 'number'
+          ? data.market_cap
+          : undefined;
+
       return {
         symbol: resolvedSymbol,
         name: data.name || resolvedSymbol,
@@ -36,9 +45,10 @@ export class StockService {
         changePercent: typeof data.changePercent === 'number' ? data.changePercent : Number(data.changePercent || 0),
         volume: data.volume || '—',
         marketCap: formatMarketCap(
-          data.marketCap ?? data.rawMarketCap ?? data.market_cap,
+          data.rawMarketCap ?? data.marketCap ?? data.market_cap,
           data.currency || 'INR'
         ),
+        rawMarketCap: rawCap,
         sector: data.sector || 'General',
         currency: data.currency || 'INR',
         aiSignal: data.aiSignal || 'BUY',

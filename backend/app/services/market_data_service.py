@@ -156,18 +156,50 @@ class MarketDataService:
             logger.error(f"[Stock Details] Failed to resolve symbol '{user_symbol}': {res_err}")
             return None
 
-        # 1. Primary validity check: Fetch price history
-        history_status = "UNKNOWN"
+        # 1. Primary validity check: Fetch price history across multiple fallbacks & periods
         hist = pd.DataFrame()
-        try:
-            hist = ticker.history(period="5d")
-            if hist.empty:
-                hist = ticker.history(period="1mo")
-        except Exception as hist_err:
-            logger.warning(f"[Stock Details] History retrieval error for {resolved_symbol}: {hist_err}")
+        active_symbol = resolved_symbol
+        active_ticker = ticker
+
+        candidates_to_try = [resolved_symbol]
+        clean_no_suffix = resolved_symbol.replace(".NS", "").replace(".BO", "")
+        if resolved_symbol.endswith(".NS"):
+            candidates_to_try.extend([f"{clean_no_suffix}.BO", clean_no_suffix])
+        elif resolved_symbol.endswith(".BO"):
+            candidates_to_try.extend([f"{clean_no_suffix}.NS", clean_no_suffix])
+        else:
+            candidates_to_try.extend([f"{clean_no_suffix}.NS", f"{clean_no_suffix}.BO"])
+
+        seen_cand = set()
+        dedup_candidates = []
+        for c in candidates_to_try:
+            if c not in seen_cand:
+                seen_cand.add(c)
+                dedup_candidates.append(c)
+
+        hist_5d_rows = 0
+        hist_1mo_rows = 0
+
+        for cand_sym in dedup_candidates:
+            cand_ticker = yf.Ticker(cand_sym) if cand_sym != resolved_symbol else ticker
+            for p in ["5d", "1mo", "3mo", "1d"]:
+                try:
+                    h = cand_ticker.history(period=p)
+                    if h is not None and not h.empty and len(h) > 0:
+                        hist = h
+                        active_symbol = cand_sym
+                        active_ticker = cand_ticker
+                        if p == "5d":
+                            hist_5d_rows = len(h)
+                        elif p == "1mo":
+                            hist_1mo_rows = len(h)
+                        break
+                except Exception as h_err:
+                    logger.warning(f"[Stock Details] History period={p} error for {cand_sym}: {h_err}")
+            if not hist.empty:
+                break
 
         if hist.empty:
-            history_status = "EMPTY"
             logger.warning(
                 f"[Stock Details Failed] user_symbol='{user_symbol}' normalized='{clean_symbol}' "
                 f"yahoo_symbol='{resolved_symbol}' history_status='EMPTY' metadata_status='N/A'"
@@ -181,7 +213,7 @@ class MarketDataService:
             valid_closes = hist["Close"].dropna()
             valid_closes = valid_closes[valid_closes > 0]
             if valid_closes.empty:
-                logger.warning(f"[Stock Details Failed] No valid positive close prices for {resolved_symbol}")
+                logger.warning(f"[Stock Details Failed] No valid positive close prices for {active_symbol}")
                 return None
 
             price = float(valid_closes.iloc[-1])
@@ -195,16 +227,21 @@ class MarketDataService:
             latest_row = hist.iloc[-1]
         except Exception as price_err:
             logger.error(
-                f"[Stock Details Failed] Price parsing error for {resolved_symbol}: {price_err}",
+                f"[Stock Details Failed] Price parsing error for {active_symbol}: {price_err}",
                 exc_info=True
             )
             return None
 
-        # 2. Secondary enrichment: Metadata from ticker.info and ticker.fast_info
+        # Diagnostic Stock Resolution Log
+        logger.info(
+            f"[Stock Resolution]\ninput={user_symbol}\nnormalized={clean_symbol}\nresolved={active_symbol}\nhistory5d={hist_5d_rows}\nhistory1mo={hist_1mo_rows}\nprice={price}\nresult=SUCCESS"
+        )
+
+        # 2. Secondary enrichment: Metadata from active_ticker.info and active_ticker.fast_info
         info: Dict[str, Any] = {}
         info_status = "NOT_LOADED"
         try:
-            raw_info = ticker.info
+            raw_info = active_ticker.info
             if isinstance(raw_info, dict) and raw_info:
                 info = raw_info
                 info_status = "LOADED"
@@ -243,22 +280,22 @@ class MarketDataService:
         fast_info_obj = None
         fast_info_status = "NOT_LOADED"
         try:
-            fast_info_obj = ticker.fast_info
+            fast_info_obj = active_ticker.fast_info
             if fast_info_obj is not None:
                 fast_info_status = "LOADED"
             else:
                 fast_info_status = "EMPTY"
         except Exception as fast_err:
             fast_info_status = f"FAILED ({type(fast_err).__name__}: {fast_err})"
-            logger.warning(f"[Stock Details] ticker.fast_info failed for {resolved_symbol}: {fast_err}")
+            logger.warning(f"[Stock Details] ticker.fast_info failed for {active_symbol}: {fast_err}")
 
         metadata_status = f"info={info_status}, fast_info={fast_info_status}"
 
         # Determine currency & exchange
-        if resolved_symbol.endswith(".NS"):
+        if active_symbol.endswith(".NS"):
             currency = "INR"
             exchange = "NSE"
-        elif resolved_symbol.endswith(".BO"):
+        elif active_symbol.endswith(".BO"):
             currency = "INR"
             exchange = "BSE"
         else:
@@ -268,7 +305,7 @@ class MarketDataService:
             exchange = str(e).upper()
 
         # Company Name
-        clean_ticker_name = resolved_symbol.replace(".NS", "").replace(".BO", "")
+        clean_ticker_name = active_symbol.replace(".NS", "").replace(".BO", "")
         pop_info = POPULAR_INDIAN_STOCKS.get(clean_ticker_name, {})
         name = info.get("longName") or info.get("shortName") or pop_info.get("name") or clean_ticker_name
 
@@ -287,9 +324,9 @@ class MarketDataService:
 
         # Helper for shares outstanding calculation
         def get_shares_outstanding() -> Tuple[Optional[float], str]:
-            # 1. Try ticker.get_shares_full()
+            # 1. Try active_ticker.get_shares_full()
             try:
-                sf = ticker.get_shares_full()
+                sf = active_ticker.get_shares_full()
                 if sf is not None:
                     if hasattr(sf, "dropna"):
                         valid_sf = sf.dropna()
@@ -298,11 +335,11 @@ class MarketDataService:
                             if v and v > 0:
                                 return v, "get_shares_full"
             except Exception as sf_err:
-                logger.debug(f"[Shares] ticker.get_shares_full failed for {resolved_symbol}: {sf_err}")
+                logger.debug(f"[Shares] active_ticker.get_shares_full failed for {active_symbol}: {sf_err}")
 
-            # 2. Try ticker.shares
+            # 2. Try active_ticker.shares
             try:
-                s_df = ticker.shares
+                s_df = active_ticker.shares
                 if s_df is not None and hasattr(s_df, "empty") and not s_df.empty:
                     last_row = s_df.iloc[-1]
                     if hasattr(last_row, "dropna"):
@@ -310,9 +347,9 @@ class MarketDataService:
                         if not valid_vals.empty:
                             v = safe_float(valid_vals.iloc[-1])
                             if v and v > 0:
-                                return v, "ticker.shares"
+                                return v, "active_ticker.shares"
             except Exception as s_err:
-                logger.debug(f"[Shares] ticker.shares failed for {resolved_symbol}: {s_err}")
+                logger.debug(f"[Shares] active_ticker.shares failed for {active_symbol}: {s_err}")
 
             # 3. Try fast_info shares
             try:

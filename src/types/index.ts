@@ -88,6 +88,7 @@ export interface StockItem {
   changePercent: number;
   volume: string;
   marketCap: string;
+  rawMarketCap?: number;
   sector: string;
   currency?: string;
   aiSignal?: 'BUY' | 'SELL' | 'HOLD';

@@ -64,23 +64,51 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
       const items = await watchlistRepository.getWatchlist(user.id);
       setWatchlist(items);
 
-      // Hydrate / enrich stock market cap and live pricing for any items missing marketCap
+      // Hydrate / enrich stock market cap and live pricing for any items missing marketCap or with stale data
       if (items.length > 0) {
         Promise.all(
           items.map(async (item) => {
             try {
               const liveDetails = await stockService.getStockDetails(item.symbol);
               if (liveDetails) {
-                return {
+                // Prioritize live rawMarketCap formatted or liveDetails.marketCap over stale/null DB values
+                const apiRawMarketCap = liveDetails.rawMarketCap;
+                const apiFormattedMarketCap = liveDetails.marketCap && liveDetails.marketCap !== '—'
+                  ? liveDetails.marketCap
+                  : formatMarketCap(apiRawMarketCap, liveDetails.currency || 'INR');
+
+                const dbMarketCap = item.marketCap;
+                const finalDisplayedMarketCap = (apiFormattedMarketCap && apiFormattedMarketCap !== '—')
+                  ? apiFormattedMarketCap
+                  : (dbMarketCap && dbMarketCap !== '—')
+                  ? dbMarketCap
+                  : '—';
+
+                // Diagnostic log as requested
+                console.log(
+                  `[Watchlist MarketCap]\nsymbol=${item.symbol}\ndbMarketCap=${dbMarketCap}\napiRawMarketCap=${apiRawMarketCap}\napiFormattedMarketCap=${apiFormattedMarketCap}\nfinalDisplayedMarketCap=${finalDisplayedMarketCap}`
+                );
+
+                const updatedItem: StockItem = {
                   ...item,
                   price: liveDetails.price || item.price,
                   change: liveDetails.change !== undefined ? liveDetails.change : item.change,
                   changePercent: liveDetails.changePercent !== undefined ? liveDetails.changePercent : item.changePercent,
-                  marketCap: (liveDetails.marketCap && liveDetails.marketCap !== '—') ? liveDetails.marketCap : item.marketCap,
+                  marketCap: finalDisplayedMarketCap,
+                  rawMarketCap: apiRawMarketCap,
                   volume: (liveDetails.volume && liveDetails.volume !== '—') ? liveDetails.volume : item.volume,
                   sector: liveDetails.sector || item.sector,
                   currency: liveDetails.currency || item.currency,
                 };
+
+                // Update Supabase if marketCap was missing or updated in DB
+                if (user?.id && finalDisplayedMarketCap !== '—' && dbMarketCap !== finalDisplayedMarketCap) {
+                  watchlistRepository.updateWatchlistItem(user.id, updatedItem).catch((err) => {
+                    console.warn(`[WatchlistPage] Failed to update hydrated market_cap in DB for '${item.symbol}':`, err);
+                  });
+                }
+
+                return updatedItem;
               }
             } catch (e) {
               console.warn(`[WatchlistPage] Could not fetch live market details for '${item.symbol}':`, e);
