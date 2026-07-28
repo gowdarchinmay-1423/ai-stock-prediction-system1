@@ -42,6 +42,20 @@ POPULAR_INDIAN_STOCKS: Dict[str, Dict[str, str]] = {
     "ADANIPORTS": {"name": "Adani Ports and SEZ Ltd.", "exchange": "NSE", "sector": "Industrials"},
     "COALINDIA": {"name": "Coal India Ltd.", "exchange": "NSE", "sector": "Energy"},
     "ONGC": {"name": "Oil & Natural Gas Corporation Ltd.", "exchange": "NSE", "sector": "Energy"},
+    "ANGELONE": {"name": "Angel One Ltd.", "exchange": "NSE", "sector": "Financial Services"},
+    "BEL": {"name": "Bharat Electronics Ltd.", "exchange": "NSE", "sector": "Industrials"},
+    "HAL": {"name": "Hindustan Aeronautics Ltd.", "exchange": "NSE", "sector": "Industrials"},
+    "TATAPOWER": {"name": "Tata Power Company Ltd.", "exchange": "NSE", "sector": "Utilities"},
+    "ZOMATO": {"name": "Zomato Ltd.", "exchange": "NSE", "sector": "Consumer Cyclical"},
+    "PAYTM": {"name": "One97 Communications Ltd. (Paytm)", "exchange": "NSE", "sector": "Technology"},
+    "JIOFIN": {"name": "Jio Financial Services Ltd.", "exchange": "NSE", "sector": "Financial Services"},
+    "DLF": {"name": "DLF Ltd.", "exchange": "NSE", "sector": "Real Estate"},
+    "IRCTC": {"name": "Indian Railway Catering and Tourism Corp.", "exchange": "NSE", "sector": "Consumer Services"},
+    "BHEL": {"name": "Bharat Heavy Electricals Ltd.", "exchange": "NSE", "sector": "Industrials"},
+    "PIDILITIND": {"name": "Pidilite Industries Ltd.", "exchange": "NSE", "sector": "Basic Materials"},
+    "GRASIM": {"name": "Grasim Industries Ltd.", "exchange": "NSE", "sector": "Basic Materials"},
+    "TECHM": {"name": "Tech Mahindra Ltd.", "exchange": "NSE", "sector": "Technology"},
+    "INDUSINDBK": {"name": "IndusInd Bank Ltd.", "exchange": "NSE", "sector": "Financial Services"},
 }
 
 class MarketDataService:
@@ -60,18 +74,30 @@ class MarketDataService:
         if clean.endswith(".NS") or clean.endswith(".BO") or clean.startswith("^"):
             return clean, yf.Ticker(clean)
 
-        # Default priority: attempt NSE Indian stock first
+        # 1. Fast match in known Indian equities dictionary
+        if clean in POPULAR_INDIAN_STOCKS:
+            nse_symbol = f"{clean}.NS"
+            return nse_symbol, yf.Ticker(nse_symbol)
+
+        # 2. Attempt NSE candidate with 5d history check
         nse_candidate = f"{clean}.NS"
         ticker_nse = yf.Ticker(nse_candidate)
-        
         try:
-            hist = ticker_nse.history(period="1d")
+            hist = ticker_nse.history(period="5d")
             if not hist.empty and len(hist) > 0:
                 return nse_candidate, ticker_nse
         except Exception as e:
-            logger.debug(f"NSE history check failed for {nse_candidate}: {e}")
+            logger.debug(f"NSE 5d history check failed for {nse_candidate}: {e}")
 
-        # Fallback to raw symbol (e.g. US stock or index)
+        # 3. Attempt NSE candidate with 1mo history check
+        try:
+            hist = ticker_nse.history(period="1mo")
+            if not hist.empty and len(hist) > 0:
+                return nse_candidate, ticker_nse
+        except Exception as e:
+            logger.debug(f"NSE 1mo history check failed for {nse_candidate}: {e}")
+
+        # Fallback to raw symbol (e.g. US stock or global ticker)
         ticker_raw = yf.Ticker(clean)
         return clean, ticker_raw
 
@@ -115,114 +141,171 @@ class MarketDataService:
     def get_stock_details(self, raw_symbol: str) -> Optional[StockDetails]:
         """
         Fetch real stock details using yfinance.
+        Normalizes Indian stocks automatically (e.g. RELIANCE -> RELIANCE.NS).
+        Uses price history as primary validity check with resilient metadata enrichment.
         """
+        user_symbol = raw_symbol or ""
+        clean_symbol = user_symbol.strip().upper()
+        if not clean_symbol:
+            logger.warning("[Stock Details] Empty symbol requested")
+            return None
+
         try:
-            resolved_symbol, ticker = self.resolve_symbol_ticker(raw_symbol)
+            resolved_symbol, ticker = self.resolve_symbol_ticker(clean_symbol)
+        except Exception as res_err:
+            logger.error(f"[Stock Details] Failed to resolve symbol '{user_symbol}': {res_err}")
+            return None
+
+        # 1. Primary validity check: Fetch price history
+        history_status = "UNKNOWN"
+        hist = pd.DataFrame()
+        try:
             hist = ticker.history(period="5d")
-            
             if hist.empty:
-                logger.warning(f"No market data history found for symbol {raw_symbol} (resolved as {resolved_symbol})")
+                hist = ticker.history(period="1mo")
+        except Exception as hist_err:
+            logger.warning(f"[Stock Details] History retrieval error for {resolved_symbol}: {hist_err}")
+
+        if hist.empty:
+            history_status = "EMPTY"
+            logger.warning(
+                f"[Stock Details Failed] user_symbol='{user_symbol}' normalized='{clean_symbol}' "
+                f"yahoo_symbol='{resolved_symbol}' history_status='EMPTY' metadata_status='N/A'"
+            )
+            return None
+
+        history_status = f"SUCCESS ({len(hist)} rows)"
+
+        # Calculate price and change from history
+        try:
+            valid_closes = hist["Close"].dropna()
+            valid_closes = valid_closes[valid_closes > 0]
+            if valid_closes.empty:
+                logger.warning(f"[Stock Details Failed] No valid positive close prices for {resolved_symbol}")
                 return None
 
-            # Get pricing from history
-            latest_row = hist.iloc[-1]
-            price = float(latest_row["Close"])
-            
-            if math.isnan(price) or price <= 0:
-                return None
-
-            if len(hist) >= 2:
-                prev_close = float(hist.iloc[-2]["Close"])
+            price = float(valid_closes.iloc[-1])
+            if len(valid_closes) >= 2:
+                prev_close = float(valid_closes.iloc[-2])
             else:
-                prev_close = price
-
-            if math.isnan(prev_close) or prev_close <= 0:
                 prev_close = price
 
             change = round(price - prev_close, 2)
             change_percent = round((change / prev_close) * 100, 2) if prev_close else 0.0
-
-            # Get metadata from ticker.info or fast_info
-            info = {}
-            try:
-                info = ticker.info or {}
-            except Exception as e:
-                logger.warning(f"Could not load ticker.info for {resolved_symbol}: {e}")
-
-            fast_info = {}
-            try:
-                fast_info = ticker.fast_info or {}
-            except Exception as e:
-                logger.warning(f"Could not load ticker.fast_info for {resolved_symbol}: {e}")
-
-            # Determine currency & exchange
-            if resolved_symbol.endswith(".NS"):
-                currency = "INR"
-                exchange = "NSE"
-            elif resolved_symbol.endswith(".BO"):
-                currency = "INR"
-                exchange = "BSE"
-            else:
-                currency = str(fast_info.get("currency") or info.get("currency") or "USD").upper()
-                exchange = str(fast_info.get("exchange") or info.get("exchange") or "US").upper()
-
-            # Company Name
-            clean_ticker_name = resolved_symbol.replace(".NS", "").replace(".BO", "")
-            pop_info = POPULAR_INDIAN_STOCKS.get(clean_ticker_name, {})
-            name = info.get("longName") or info.get("shortName") or pop_info.get("name") or clean_ticker_name
-
-            # Sector
-            sector = info.get("sector") or pop_info.get("sector") or "General"
-
-            # Market Cap
-            market_cap_raw = fast_info.get("market_cap") or info.get("marketCap")
-            if market_cap_raw and math.isnan(market_cap_raw):
-                market_cap_raw = None
-            market_cap_str = self.format_market_cap(market_cap_raw, currency)
-
-            # Day High / Low
-            day_high = fast_info.get("day_high") or (float(latest_row["High"]) if "High" in latest_row else None)
-            day_low = fast_info.get("day_low") or (float(latest_row["Low"]) if "Low" in latest_row else None)
-            
-            # 52 Week High / Low
-            high_52 = fast_info.get("year_high") or info.get("fiftyTwoWeekHigh")
-            low_52 = fast_info.get("year_low") or info.get("fiftyTwoWeekLow")
-
-            # Volume
-            raw_vol = fast_info.get("last_volume") or (int(latest_row["Volume"]) if "Volume" in latest_row else None)
-            volume_str = self.format_volume(raw_vol)
-
-            # PE Ratio
-            pe = info.get("trailingPE") or info.get("forwardPE")
-            if pe and math.isnan(pe):
-                pe = None
-
-            clean_display_symbol = clean_ticker_name if currency == "INR" else resolved_symbol
-
-            return StockDetails(
-                symbol=clean_display_symbol,
-                raw_symbol=resolved_symbol,
-                name=name,
-                price=round(price, 2),
-                change=change,
-                changePercent=change_percent,
-                marketCap=market_cap_str,
-                rawMarketCap=float(market_cap_raw) if market_cap_raw else None,
-                sector=sector,
-                currency=currency,
-                exchange=exchange,
-                previousClose=round(prev_close, 2),
-                dayHigh=round(day_high, 2) if day_high and not math.isnan(day_high) else None,
-                dayLow=round(day_low, 2) if day_low and not math.isnan(day_low) else None,
-                high52Week=round(high_52, 2) if high_52 and not math.isnan(high_52) else None,
-                low52Week=round(low_52, 2) if low_52 and not math.isnan(low_52) else None,
-                volume=volume_str,
-                rawVolume=int(raw_vol) if raw_vol and not math.isnan(raw_vol) else None,
-                peRatio=round(pe, 2) if pe else None,
+            latest_row = hist.iloc[-1]
+        except Exception as price_err:
+            logger.error(
+                f"[Stock Details Failed] Price parsing error for {resolved_symbol}: {price_err}",
+                exc_info=True
             )
-        except Exception as e:
-            logger.error(f"Error retrieving stock details for {raw_symbol}: {e}", exc_info=True)
             return None
+
+        # 2. Secondary enrichment: Metadata from ticker.info and ticker.fast_info
+        info: Dict[str, Any] = {}
+        info_status = "NOT_LOADED"
+        try:
+            raw_info = ticker.info
+            if isinstance(raw_info, dict) and raw_info:
+                info = raw_info
+                info_status = "LOADED"
+            else:
+                info_status = "EMPTY"
+        except Exception as info_err:
+            info_status = f"FAILED ({type(info_err).__name__}: {info_err})"
+            logger.warning(f"[Stock Details] ticker.info failed for {resolved_symbol}: {info_err}")
+
+        fast_info: Dict[str, Any] = {}
+        fast_info_status = "NOT_LOADED"
+        try:
+            raw_fast = ticker.fast_info
+            if raw_fast:
+                fast_info = dict(raw_fast) if hasattr(raw_fast, "keys") else {}
+                fast_info_status = "LOADED" if fast_info else "EMPTY"
+        except Exception as fast_err:
+            fast_info_status = f"FAILED ({type(fast_err).__name__}: {fast_err})"
+            logger.warning(f"[Stock Details] ticker.fast_info failed for {resolved_symbol}: {fast_err}")
+
+        metadata_status = f"info={info_status}, fast_info={fast_info_status}"
+
+        # Determine currency & exchange
+        if resolved_symbol.endswith(".NS"):
+            currency = "INR"
+            exchange = "NSE"
+        elif resolved_symbol.endswith(".BO"):
+            currency = "INR"
+            exchange = "BSE"
+        else:
+            c = fast_info.get("currency") or info.get("currency") or "USD"
+            currency = str(c).upper()
+            e = fast_info.get("exchange") or info.get("exchange") or "US"
+            exchange = str(e).upper()
+
+        # Company Name
+        clean_ticker_name = resolved_symbol.replace(".NS", "").replace(".BO", "")
+        pop_info = POPULAR_INDIAN_STOCKS.get(clean_ticker_name, {})
+        name = info.get("longName") or info.get("shortName") or pop_info.get("name") or clean_ticker_name
+
+        # Sector
+        sector = info.get("sector") or pop_info.get("sector") or "General"
+
+        # Safe float helper
+        def safe_float(val: Any) -> Optional[float]:
+            if val is None:
+                return None
+            try:
+                f = float(val)
+                return None if math.isnan(f) or math.isinf(f) else f
+            except (ValueError, TypeError):
+                return None
+
+        # Market Cap
+        market_cap_raw = safe_float(fast_info.get("market_cap")) or safe_float(info.get("marketCap"))
+        market_cap_str = self.format_market_cap(market_cap_raw, currency)
+
+        # Day High / Low
+        day_high = safe_float(fast_info.get("day_high")) or safe_float(info.get("dayHigh")) or safe_float(latest_row.get("High"))
+        day_low = safe_float(fast_info.get("day_low")) or safe_float(info.get("dayLow")) or safe_float(latest_row.get("Low"))
+
+        # 52 Week High / Low
+        high_52 = safe_float(fast_info.get("year_high")) or safe_float(info.get("fiftyTwoWeekHigh"))
+        low_52 = safe_float(fast_info.get("year_low")) or safe_float(info.get("fiftyTwoWeekLow"))
+
+        # Volume
+        raw_vol = safe_float(fast_info.get("last_volume")) or safe_float(info.get("volume")) or safe_float(latest_row.get("Volume"))
+        volume_str = self.format_volume(raw_vol)
+
+        # PE Ratio
+        pe = safe_float(info.get("trailingPE")) or safe_float(info.get("forwardPE"))
+
+        clean_display_symbol = clean_ticker_name if currency == "INR" else resolved_symbol
+
+        logger.info(
+            f"[Stock Details Success] user_symbol='{user_symbol}' normalized='{clean_symbol}' "
+            f"yahoo_symbol='{resolved_symbol}' price={price} history_status='{history_status}' "
+            f"metadata_status='{metadata_status}'"
+        )
+
+        return StockDetails(
+            symbol=clean_display_symbol,
+            raw_symbol=resolved_symbol,
+            name=name,
+            price=round(price, 2),
+            change=change,
+            changePercent=change_percent,
+            marketCap=market_cap_str,
+            rawMarketCap=market_cap_raw,
+            sector=sector,
+            currency=currency,
+            exchange=exchange,
+            previousClose=round(prev_close, 2),
+            dayHigh=round(day_high, 2) if day_high is not None else None,
+            dayLow=round(day_low, 2) if day_low is not None else None,
+            high52Week=round(high_52, 2) if high_52 is not None else None,
+            low52Week=round(low_52, 2) if low_52 is not None else None,
+            volume=volume_str,
+            rawVolume=int(raw_vol) if raw_vol is not None else None,
+            peRatio=round(pe, 2) if pe is not None else None,
+        )
 
     def get_historical_data(self, raw_symbol: str, period: str = "1y", interval: str = "1d") -> List[HistoricalDataPoint]:
         """
