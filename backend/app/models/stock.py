@@ -12,7 +12,7 @@ class StockDetails(BaseModel):
     price: float
     change: float
     changePercent: float
-    marketCap: Optional[str] = "—"
+    marketCap: Optional[Union[float, int, str]] = None
     rawMarketCap: Optional[float] = None
     sector: Optional[str] = "General"
     currency: Optional[str] = "INR"

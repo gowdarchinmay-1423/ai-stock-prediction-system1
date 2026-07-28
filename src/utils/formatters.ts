@@ -47,26 +47,43 @@ export const formatDate = (dateString: string | Date): string => {
 
 export const formatMarketCap = (cap: number | string | undefined | null, currency: string = 'INR'): string => {
   if (cap === undefined || cap === null) return '—';
-  if (typeof cap === 'string') {
+
+  let numericVal: number | null = null;
+
+  if (typeof cap === 'number') {
+    numericVal = cap;
+  } else if (typeof cap === 'string') {
     const trimmed = cap.trim();
     if (!trimmed || trimmed === '—') return '—';
-    return trimmed;
+    const parsed = Number(trimmed);
+    if (!isNaN(parsed) && parsed > 0) {
+      numericVal = parsed;
+    } else {
+      const isINR = !currency || currency.toUpperCase() === 'INR';
+      const prefix = isINR ? '₹' : '$';
+      if (!trimmed.startsWith('₹') && !trimmed.startsWith('$') && !trimmed.startsWith('Rs')) {
+        return `${prefix}${trimmed}`;
+      }
+      return trimmed;
+    }
   }
-  if (typeof cap === 'number' && !isNaN(cap) && cap > 0) {
+
+  if (numericVal !== null && !isNaN(numericVal) && numericVal > 0) {
     const isINR = !currency || currency.toUpperCase() === 'INR';
     const prefix = isINR ? '₹' : '$';
     if (isINR) {
-      if (cap >= 1e12) return `${prefix}${(cap / 1e12).toFixed(2)}T`;
-      if (cap >= 1e7) return `${prefix}${(cap / 1e7).toFixed(2)}Cr`;
-      if (cap >= 1e5) return `${prefix}${(cap / 1e5).toFixed(2)}L`;
-      return `${prefix}${cap.toLocaleString('en-IN')}`;
+      if (numericVal >= 1e12) return `${prefix}${(numericVal / 1e12).toFixed(2)}T`;
+      if (numericVal >= 1e7) return `${prefix}${(numericVal / 1e7).toFixed(2)}Cr`;
+      if (numericVal >= 1e5) return `${prefix}${(numericVal / 1e5).toFixed(2)}L`;
+      return `${prefix}${numericVal.toLocaleString('en-IN')}`;
     } else {
-      if (cap >= 1e12) return `${prefix}${(cap / 1e12).toFixed(2)}T`;
-      if (cap >= 1e9) return `${prefix}${(cap / 1e9).toFixed(2)}B`;
-      if (cap >= 1e6) return `${prefix}${(cap / 1e6).toFixed(2)}M`;
-      return `${prefix}${cap.toLocaleString('en-US')}`;
+      if (numericVal >= 1e12) return `${prefix}${(numericVal / 1e12).toFixed(2)}T`;
+      if (numericVal >= 1e9) return `${prefix}${(numericVal / 1e9).toFixed(2)}B`;
+      if (numericVal >= 1e6) return `${prefix}${(numericVal / 1e6).toFixed(2)}M`;
+      return `${prefix}${numericVal.toLocaleString('en-US')}`;
     }
   }
+
   return '—';
 };
 

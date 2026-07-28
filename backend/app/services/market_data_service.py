@@ -214,13 +214,40 @@ class MarketDataService:
             info_status = f"FAILED ({type(info_err).__name__}: {info_err})"
             logger.warning(f"[Stock Details] ticker.info failed for {resolved_symbol}: {info_err}")
 
-        fast_info: Dict[str, Any] = {}
+        # Safe helper to extract values from ticker.fast_info regardless of underlying object type
+        def get_fast_val(fast_obj: Any, keys: List[str]) -> Any:
+            if fast_obj is None:
+                return None
+            for k in keys:
+                # 1. Attribute access (e.g. fast_info.market_cap)
+                val = getattr(fast_obj, k, None)
+                if val is not None:
+                    return val
+                # 2. Dict .get() method if present
+                if hasattr(fast_obj, "get"):
+                    try:
+                        val = fast_obj.get(k)
+                        if val is not None:
+                            return val
+                    except Exception:
+                        pass
+                # 3. Direct item access [k] if present
+                try:
+                    val = fast_obj[k]
+                    if val is not None:
+                        return val
+                except Exception:
+                    pass
+            return None
+
+        fast_info_obj = None
         fast_info_status = "NOT_LOADED"
         try:
-            raw_fast = ticker.fast_info
-            if raw_fast:
-                fast_info = dict(raw_fast) if hasattr(raw_fast, "keys") else {}
-                fast_info_status = "LOADED" if fast_info else "EMPTY"
+            fast_info_obj = ticker.fast_info
+            if fast_info_obj is not None:
+                fast_info_status = "LOADED"
+            else:
+                fast_info_status = "EMPTY"
         except Exception as fast_err:
             fast_info_status = f"FAILED ({type(fast_err).__name__}: {fast_err})"
             logger.warning(f"[Stock Details] ticker.fast_info failed for {resolved_symbol}: {fast_err}")
@@ -235,9 +262,9 @@ class MarketDataService:
             currency = "INR"
             exchange = "BSE"
         else:
-            c = fast_info.get("currency") or info.get("currency") or "USD"
+            c = get_fast_val(fast_info_obj, ["currency"]) or info.get("currency") or "USD"
             currency = str(c).upper()
-            e = fast_info.get("exchange") or info.get("exchange") or "US"
+            e = get_fast_val(fast_info_obj, ["exchange"]) or info.get("exchange") or "US"
             exchange = str(e).upper()
 
         # Company Name
@@ -258,20 +285,114 @@ class MarketDataService:
             except (ValueError, TypeError):
                 return None
 
-        # Market Cap
-        market_cap_raw = safe_float(fast_info.get("market_cap")) or safe_float(info.get("marketCap"))
-        market_cap_str = self.format_market_cap(market_cap_raw, currency)
+        # Helper for shares outstanding calculation
+        def get_shares_outstanding() -> Tuple[Optional[float], str]:
+            # 1. Try ticker.get_shares_full()
+            try:
+                sf = ticker.get_shares_full()
+                if sf is not None:
+                    if hasattr(sf, "dropna"):
+                        valid_sf = sf.dropna()
+                        if len(valid_sf) > 0:
+                            v = safe_float(valid_sf.iloc[-1])
+                            if v and v > 0:
+                                return v, "get_shares_full"
+            except Exception as sf_err:
+                logger.debug(f"[Shares] ticker.get_shares_full failed for {resolved_symbol}: {sf_err}")
+
+            # 2. Try ticker.shares
+            try:
+                s_df = ticker.shares
+                if s_df is not None and hasattr(s_df, "empty") and not s_df.empty:
+                    last_row = s_df.iloc[-1]
+                    if hasattr(last_row, "dropna"):
+                        valid_vals = last_row.dropna()
+                        if not valid_vals.empty:
+                            v = safe_float(valid_vals.iloc[-1])
+                            if v and v > 0:
+                                return v, "ticker.shares"
+            except Exception as s_err:
+                logger.debug(f"[Shares] ticker.shares failed for {resolved_symbol}: {s_err}")
+
+            # 3. Try fast_info shares
+            try:
+                v = safe_float(get_fast_val(fast_info_obj, ["shares", "shares_outstanding", "sharesOutstanding", "implied_shares_outstanding"]))
+                if v and v > 0:
+                    return v, "fast_info.shares"
+            except Exception as fi_err:
+                logger.debug(f"[Shares] fast_info shares failed for {resolved_symbol}: {fi_err}")
+
+            # 4. Try info shares
+            if info:
+                try:
+                    for k in ["sharesOutstanding", "shares", "impliedSharesOutstanding"]:
+                        v = safe_float(info.get(k))
+                        if v and v > 0:
+                            return v, f"info.{k}"
+                except Exception as info_s_err:
+                    logger.debug(f"[Shares] info shares failed for {resolved_symbol}: {info_s_err}")
+
+            return None, "unavailable"
+
+        # Market Cap Hierarchy:
+        # 1. fast_info (market_cap / marketCap)
+        # 2. info (marketCap / market_cap)
+        # 3. Calculation: price * shares (from get_shares_full, ticker.shares, fast_info, or info)
+        market_cap_raw = safe_float(get_fast_val(fast_info_obj, ["market_cap", "marketCap"]))
+        mcap_source = "fast_info" if market_cap_raw else None
+
+        if not market_cap_raw and info:
+            market_cap_raw = safe_float(info.get("marketCap")) or safe_float(info.get("market_cap"))
+            if market_cap_raw:
+                mcap_source = "info"
+
+        shares_source = "none"
+        if not market_cap_raw and price > 0:
+            shares_val, shares_source = get_shares_outstanding()
+            if shares_val and shares_val > 0:
+                market_cap_raw = price * shares_val
+                mcap_source = f"calculated (price={price} * shares={shares_val} via {shares_source})"
+
+        if not market_cap_raw:
+            mcap_source = "unavailable"
+
+        market_cap_val = round(market_cap_raw, 2) if market_cap_raw else None
+        market_cap_str = self.format_market_cap(market_cap_val, currency)
+
+        logger.info(
+            f"[MarketCap Log] symbol='{user_symbol}' yahoo='{resolved_symbol}' price={price} "
+            f"fast_info_mcap={get_fast_val(fast_info_obj, ['market_cap'])} info_mcap={info.get('marketCap') if info else None} "
+            f"shares_source='{shares_source}' source='{mcap_source}' final_rawMarketCap={market_cap_val}"
+        )
 
         # Day High / Low
-        day_high = safe_float(fast_info.get("day_high")) or safe_float(info.get("dayHigh")) or safe_float(latest_row.get("High"))
-        day_low = safe_float(fast_info.get("day_low")) or safe_float(info.get("dayLow")) or safe_float(latest_row.get("Low"))
+        day_high = (
+            safe_float(get_fast_val(fast_info_obj, ["day_high", "dayHigh"]))
+            or safe_float(info.get("dayHigh"))
+            or safe_float(latest_row.get("High"))
+        )
+        day_low = (
+            safe_float(get_fast_val(fast_info_obj, ["day_low", "dayLow"]))
+            or safe_float(info.get("dayLow"))
+            or safe_float(latest_row.get("Low"))
+        )
 
         # 52 Week High / Low
-        high_52 = safe_float(fast_info.get("year_high")) or safe_float(info.get("fiftyTwoWeekHigh"))
-        low_52 = safe_float(fast_info.get("year_low")) or safe_float(info.get("fiftyTwoWeekLow"))
+        high_52 = (
+            safe_float(get_fast_val(fast_info_obj, ["year_high", "yearHigh", "fiftyTwoWeekHigh"]))
+            or safe_float(info.get("fiftyTwoWeekHigh"))
+        )
+        low_52 = (
+            safe_float(get_fast_val(fast_info_obj, ["year_low", "yearLow", "fiftyTwoWeekLow"]))
+            or safe_float(info.get("fiftyTwoWeekLow"))
+        )
 
         # Volume
-        raw_vol = safe_float(fast_info.get("last_volume")) or safe_float(info.get("volume")) or safe_float(latest_row.get("Volume"))
+        raw_vol = (
+            safe_float(get_fast_val(fast_info_obj, ["last_volume", "lastVolume", "volume"]))
+            or safe_float(info.get("volume"))
+            or safe_float(latest_row.get("Volume"))
+        )
         volume_str = self.format_volume(raw_vol)
 
         # PE Ratio
@@ -281,8 +402,8 @@ class MarketDataService:
 
         logger.info(
             f"[Stock Details Success] user_symbol='{user_symbol}' normalized='{clean_symbol}' "
-            f"yahoo_symbol='{resolved_symbol}' price={price} history_status='{history_status}' "
-            f"metadata_status='{metadata_status}'"
+            f"yahoo_symbol='{resolved_symbol}' price={price} market_cap={market_cap_val} ({mcap_source}) "
+            f"history_status='{history_status}' metadata_status='{metadata_status}'"
         )
 
         return StockDetails(
@@ -292,8 +413,8 @@ class MarketDataService:
             price=round(price, 2),
             change=change,
             changePercent=change_percent,
-            marketCap=market_cap_str,
-            rawMarketCap=market_cap_raw,
+            marketCap=market_cap_val if market_cap_val is not None else market_cap_str,
+            rawMarketCap=market_cap_val,
             sector=sector,
             currency=currency,
             exchange=exchange,

@@ -35,7 +35,10 @@ export class StockService {
         change: typeof data.change === 'number' ? data.change : Number(data.change || 0),
         changePercent: typeof data.changePercent === 'number' ? data.changePercent : Number(data.changePercent || 0),
         volume: data.volume || '—',
-        marketCap: formatMarketCap(data.marketCap || data.market_cap || data.rawMarketCap, data.currency || 'INR'),
+        marketCap: formatMarketCap(
+          data.marketCap ?? data.rawMarketCap ?? data.market_cap,
+          data.currency || 'INR'
+        ),
         sector: data.sector || 'General',
         currency: data.currency || 'INR',
         aiSignal: data.aiSignal || 'BUY',
