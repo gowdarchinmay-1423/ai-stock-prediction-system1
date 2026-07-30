@@ -26,7 +26,7 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
       <PlaceholderCard
         title="Stock Analysis & Market Depth"
         category="Stock Details Module"
-        description="Comprehensive individual stock analysis interface featuring real-time price quotes, technical indicator gauges, order entry panel, and LSTM AI confidence scores."
+        description="Comprehensive individual stock analysis interface featuring real-time price quotes, technical indicator gauges, order entry panel, and custom LSTM price forecast models."
         icon={<LineChart className="w-6 h-6" />}
       >
         {/* Symbol Selector Toolbar */}
@@ -53,7 +53,7 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
             <div className="flex items-center gap-3 mb-1">
               <h3 className="text-2xl font-extrabold tracking-tight">{activeStock.name} ({activeStock.symbol})</h3>
               <Badge variant={activeStock.aiSignal === 'BUY' ? 'buy' : 'sell'}>
-                AI Signal: {activeStock.aiSignal} ({activeStock.aiConfidence}%)
+                AI Signal: {activeStock.aiSignal} (Score: {activeStock.aiConfidence}%)
               </Badge>
             </div>
             <p className="text-xs text-slate-400">Sector: {activeStock.sector} • Market Cap: {activeStock.marketCap} • Volume: {activeStock.volume}</p>
@@ -82,13 +82,20 @@ export const StockDetailsPage: React.FC<Props> = ({ onNavigate }) => {
           {/* AI Neural Net Analysis Card */}
           <div className="bg-blue-50/80 p-5 rounded-xl border border-blue-200 space-y-3">
             <h4 className="font-bold text-blue-900 text-sm pb-2 border-b border-blue-200/80 flex items-center justify-between">
-              <span>AI Neural Forecast</span>
-              <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded font-mono">30-DAY</span>
+              <span>LSTM Neural Predictor</span>
+              <span className="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded font-mono">FASTAPI</span>
             </h4>
-            <div className="flex justify-between text-xs"><span className="text-slate-600">Predicted Target</span><span className="font-bold text-blue-700">{formatCurrency(activeStock.price * 1.12, (activeStock as any).currency || 'INR')}</span></div>
-            <div className="flex justify-between text-xs"><span className="text-slate-600">Model Confidence</span><span className="font-bold text-emerald-700">{activeStock.aiConfidence}% Confidence</span></div>
-            <div className="flex justify-between text-xs"><span className="text-slate-600">RSI Signal</span><span className="font-bold text-slate-800">62.4 (Neutral-Bullish)</span></div>
-            <div className="flex justify-between text-xs"><span className="text-slate-600">MACD Crossover</span><span className="font-bold text-emerald-600">Positive Crossover</span></div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Sequence model forecasting powered by genuine historical OHLCV data & technical indicator feature vectors.
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              className="w-full text-xs font-bold mt-2"
+              onClick={() => onNavigate('prediction')}
+            >
+              Open Full AI Prediction Engine
+            </Button>
           </div>
 
           {/* Simulated Order Entry Panel Layout */}

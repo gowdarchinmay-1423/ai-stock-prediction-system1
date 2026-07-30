@@ -98,8 +98,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             {/* Quick Stat Highlights */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-10 border-t border-slate-200/80 mt-10">
               <div>
-                <p className="text-2xl font-extrabold text-slate-900">91.4%</p>
-                <p className="text-xs text-slate-500 font-medium">LSTM Model Accuracy</p>
+                <p className="text-2xl font-extrabold text-slate-900">13</p>
+                <p className="text-xs text-slate-500 font-medium">Technical Features</p>
               </div>
               <div>
                 <p className="text-2xl font-extrabold text-[#2563EB]">2.14</p>
@@ -182,7 +182,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               </div>
               <h3 className="font-bold text-slate-900 text-lg mb-2">AI Signal Forecasting</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Generates actionable BUY, HOLD, and SELL confidence scores with target price trajectories for technical analysis.
+                Generates actionable BUY, HOLD, and SELL signal alerts with target price trajectories for technical analysis.
               </p>
             </div>
 

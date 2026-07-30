@@ -158,8 +158,8 @@ export const MOCK_RECENT_ACTIVITIES: ActivityItem[] = [
     id: 'act-1',
     type: 'PREDICTION_UPDATE',
     symbol: 'NVDA',
-    title: 'AI Prediction Model Re-calibrated',
-    description: 'LSTM neural net boosted 30-day forecast accuracy to 91.4% for NVDA',
+    title: 'LSTM Prediction Model Updated',
+    description: 'Sequence neural network recalculated 30-day forecast trajectory for NVDA',
     timestamp: '10 mins ago',
   },
   {
@@ -198,7 +198,7 @@ export const MOCK_AI_RECOMMENDATIONS: AiRecommendation[] = [
     targetPrice: 145.00,
     currentPrice: 128.50,
     confidence: 94,
-    rationale: 'High momentum score with transformer-based sentiment analysis alignment.',
+    rationale: 'High momentum score with LSTM trend analysis alignment.',
     horizon: '30 Days',
   },
   {

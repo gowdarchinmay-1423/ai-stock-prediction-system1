@@ -79,7 +79,7 @@ export interface DbPrediction {
   horizon_days: number;
   lower_bound: number;
   upper_bound: number;
-  model_type: 'LSTM' | 'XGBoost' | 'Transformer' | 'Ensemble';
+  model_type: string;
   ai_action?: 'Strong Buy' | 'Accumulate' | 'Hold' | 'Reduce Risk' | null;
   confidence: number;
   rationale?: string | null;

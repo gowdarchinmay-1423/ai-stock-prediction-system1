@@ -6,11 +6,11 @@ import os
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import stocks
+from app.routers import stocks, predictions
 
 app = FastAPI(
     title="FinAI Stock Market API",
-    description="FastAPI Backend providing real Indian Stock Market Data via yfinance (NSE/BSE priority).",
+    description="FastAPI Backend providing real Indian Stock Market Data & LSTM Predictions via yfinance.",
     version="1.0.0",
 )
 
@@ -25,6 +25,7 @@ app.add_middleware(
 
 # Register routers
 app.include_router(stocks.router)
+app.include_router(predictions.router)
 
 @app.get("/")
 def root():

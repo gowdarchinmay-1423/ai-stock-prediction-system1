@@ -1,45 +1,45 @@
 /**
  * @file services/predictionService.ts
- * Stock Prediction API Service (Placeholder architecture for ML/LSTM Models in future phase).
+ * Real LSTM Stock Prediction Service connecting frontend to FastAPI ML endpoints.
  */
 
 import apiService from './apiService';
-import { AiRecommendation, ModelPrediction } from '../types';
-import { MOCK_AI_RECOMMENDATIONS } from '../constants/mockData';
+import { RealPredictionResponse, TrainModelResponse } from '../types';
 
 export class PredictionService {
   /**
-   * Fetch AI Recommendations
-   * FastAPI Endpoint: GET /api/v1/predictions/recommendations
+   * Fetch Real LSTM Stock Price Prediction for a specific stock
+   * FastAPI Endpoint: GET /api/v1/predictions/{symbol}?horizon={horizonDays}
    */
-  public async getRecommendations(): Promise<AiRecommendation[]> {
-    try {
-      return await apiService.get<AiRecommendation[]>('/predictions/recommendations');
-    } catch (e) {
-      return MOCK_AI_RECOMMENDATIONS;
-    }
+  public async getPrediction(symbol: string, horizonDays: number = 30): Promise<RealPredictionResponse> {
+    const cleanSym = symbol.trim().toUpperCase().replace('.NS', '').replace('.BO', '');
+    return await apiService.get<RealPredictionResponse>(`/predictions/${cleanSym}?horizon=${horizonDays}`);
   }
 
   /**
-   * Fetch ML Model Prediction for a specific stock
+   * Train LSTM Model for a stock symbol
+   * FastAPI Endpoint: POST /api/v1/predictions/train/{symbol}?epochs={epochs}
+   */
+  public async trainModel(symbol: string, epochs: number = 35): Promise<TrainModelResponse> {
+    const cleanSym = symbol.trim().toUpperCase().replace('.NS', '').replace('.BO', '');
+    return await apiService.post<TrainModelResponse>(`/predictions/train/${cleanSym}?epochs=${epochs}`, {});
+  }
+
+  /**
+   * Get Trained Model Metadata & Real Metrics
    * FastAPI Endpoint: GET /api/v1/predictions/models/{symbol}
    */
-  public async getStockPrediction(symbol: string): Promise<ModelPrediction | null> {
-    try {
-      return await apiService.get<ModelPrediction>(`/predictions/models/${symbol}`);
-    } catch (e) {
-      return {
-        id: `pred_${symbol}_${Date.now()}`,
-        symbol: symbol.toUpperCase(),
-        predictedPrice: 215.5,
-        currentPrice: 198.2,
-        predictedReturnPercent: 8.73,
-        horizonDays: 30,
-        confidenceInterval: { lower: 202.0, upper: 228.0 },
-        modelType: 'LSTM',
-        updatedAt: new Date().toISOString(),
-      };
-    }
+  public async getModelMetadata(symbol: string): Promise<any> {
+    const cleanSym = symbol.trim().toUpperCase().replace('.NS', '').replace('.BO', '');
+    return await apiService.get<any>(`/predictions/models/${cleanSym}`);
+  }
+
+  /**
+   * Check Prediction Engine Health
+   * FastAPI Endpoint: GET /api/v1/predictions/health
+   */
+  public async getEngineHealth(): Promise<any> {
+    return await apiService.get<any>('/predictions/health');
   }
 }
 

@@ -63,7 +63,7 @@ export const PortfolioSummaryCards: React.FC<Props> = ({ summary }) => {
           +{summary.aiPredictedAnnualReturn}% <span className="text-xs text-sky-300 font-normal">p.a.</span>
         </p>
         <p className="text-[11px] text-slate-400 mt-2 relative z-10">
-          Based on LSTM Transformer Optimization Model
+          Based on Custom LSTM Neural Network Model
         </p>
       </div>
 

@@ -22,12 +22,12 @@ export const AiRecommendationPlaceholder: React.FC<Props> = ({ recommendations }
             <Cpu className="w-5 h-5 animate-pulse" />
           </div>
           <div>
-            <h3 className="font-bold text-white text-base">AI Recommendation Signals</h3>
-            <p className="text-xs text-sky-300">Transformer & Markowitz Allocation Model Engine</p>
+            <h3 className="font-bold text-white text-base">Quantitative Stock Signals</h3>
+            <p className="text-xs text-sky-300">LSTM Neural Network & Volatility Analysis</p>
           </div>
         </div>
-        <span className="text-[10px] font-mono uppercase bg-blue-500/20 text-sky-300 border border-sky-400/30 px-2.5 py-1 rounded-full">
-          Auto-Scored
+        <span className="text-[10px] font-mono uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30 px-2.5 py-1 rounded-full">
+          Sample Demo Signals
         </span>
       </div>
 
@@ -64,7 +64,7 @@ export const AiRecommendationPlaceholder: React.FC<Props> = ({ recommendations }
                 <span className="font-extrabold text-sky-300">{formatCurrency(rec.targetPrice)}</span>
               </div>
               <div className="text-right">
-                <span className="text-[10px] text-slate-400 block">AI Confidence</span>
+                <span className="text-[10px] text-slate-400 block">Signal Score</span>
                 <span className="font-extrabold text-emerald-400">{rec.confidence}%</span>
               </div>
             </div>

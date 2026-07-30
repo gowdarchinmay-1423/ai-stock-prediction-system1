@@ -123,8 +123,46 @@ export interface MarketIndex {
 }
 
 // ==========================================
-// 4. PREDICTION TYPES (Placeholder Schema)
+// 4. PREDICTION TYPES (Real LSTM Model Schema)
 // ==========================================
+export interface ForecastStep {
+  step: number;
+  predictedPrice: number;
+}
+
+export interface RealModelMetrics {
+  mae: number;
+  rmse: number;
+  r2: number;
+  mape: number;
+}
+
+export interface RealPredictionResponse {
+  status: 'SUCCESS' | 'MODEL_NOT_TRAINED' | 'ERROR';
+  symbol: string;
+  resolvedSymbol?: string;
+  currentPrice?: number;
+  horizon?: number;
+  forecast?: ForecastStep[];
+  finalPredictedPrice?: number;
+  predictedReturnPercent?: number;
+  signal?: 'BUY' | 'HOLD' | 'SELL';
+  modelType?: string;
+  sequenceLength?: number;
+  featuresUsed?: string[];
+  trainingDate?: string;
+  trainingEpochs?: number;
+  trainingSamples?: number;
+  metrics?: RealModelMetrics;
+  message?: string;
+}
+
+export interface TrainModelResponse {
+  status: string;
+  message: string;
+  metadata?: any;
+}
+
 export interface AiRecommendation {
   id: string;
   symbol: string;
@@ -144,8 +182,8 @@ export interface ModelPrediction {
   currentPrice: number;
   predictedReturnPercent: number;
   horizonDays: number;
-  confidenceInterval: { lower: number; upper: number };
-  modelType: 'LSTM' | 'XGBoost' | 'Transformer' | 'Ensemble';
+  confidenceInterval?: { lower: number; upper: number };
+  modelType: string;
   updatedAt: string;
 }
 

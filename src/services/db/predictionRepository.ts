@@ -48,17 +48,7 @@ export class PredictionRepository {
    */
   public async getPredictionBySymbol(symbol: string): Promise<ModelPrediction | null> {
     if (!databaseService.isConfigured() || !supabase) {
-      return {
-        id: `pred_${symbol.toUpperCase()}`,
-        symbol: symbol.toUpperCase(),
-        predictedPrice: 215.50,
-        currentPrice: 198.20,
-        predictedReturnPercent: 8.73,
-        horizonDays: 30,
-        confidenceInterval: { lower: 202.00, upper: 228.00 },
-        modelType: 'LSTM',
-        updatedAt: new Date().toISOString(),
-      };
+      return null;
     }
 
     const { data, error } = await databaseService.executeQuery<DbPrediction>(async () => {

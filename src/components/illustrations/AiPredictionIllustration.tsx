@@ -21,7 +21,7 @@ export const AiPredictionIllustration: React.FC = () => {
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>91.4% Accuracy</span>
+          <span>Sequence Neural Net</span>
         </div>
       </div>
 

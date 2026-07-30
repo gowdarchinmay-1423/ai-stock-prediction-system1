@@ -506,6 +506,39 @@ class MarketDataService:
             logger.error(f"Error fetching historical data for {raw_symbol}: {e}", exc_info=True)
             return []
 
+    def get_historical_data_df(self, raw_symbol: str, period: str = "5y") -> Tuple[pd.DataFrame, str]:
+        """
+        Fetch OHLCV historical DataFrame directly for ML feature computation.
+        Returns (DataFrame, resolved_symbol).
+        """
+        try:
+            resolved_symbol, ticker = self.resolve_symbol_ticker(raw_symbol)
+            hist = pd.DataFrame()
+            
+            for p in [period, "5y", "2y", "1y", "max"]:
+                try:
+                    h = ticker.history(period=p, interval="1d")
+                    if h is not None and not h.empty and len(h) >= 60:
+                        hist = h
+                        break
+                except Exception as h_err:
+                    logger.warning(f"Failed to fetch history for '{resolved_symbol}' with period='{p}': {h_err}")
+            
+            if hist.empty:
+                return pd.DataFrame(), resolved_symbol
+
+            # Clean columns
+            req_cols = ["Open", "High", "Low", "Close", "Volume"]
+            for col in req_cols:
+                if col not in hist.columns:
+                    raise ValueError(f"Missing column '{col}' in yfinance DataFrame for '{resolved_symbol}'")
+            
+            clean_df = hist[req_cols].dropna().copy()
+            return clean_df, resolved_symbol
+        except Exception as e:
+            logger.error(f"Error fetching historical DataFrame for '{raw_symbol}': {e}", exc_info=True)
+            return pd.DataFrame(), raw_symbol
+
     def search_stocks(self, query: str) -> List[StockSearchResult]:
         """
         Search stock tickers prioritizing Indian NSE stocks.

@@ -111,7 +111,7 @@ export const TopNav: React.FC<TopNavProps> = ({
                     <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                     <span className="font-semibold text-slate-900 text-xs">NVDA Price Prediction Updated</span>
                   </div>
-                  <p className="text-xs text-slate-500 leading-snug">LSTM Model confidence score increased to 92% (Bullish target ₹1,450).</p>
+                  <p className="text-xs text-slate-500 leading-snug">LSTM Model forecast recalculated (Bullish target ₹1,450).</p>
                   <span className="text-[10px] text-slate-400 mt-1 block">5 minutes ago</span>
                 </div>
                 <div className="p-3 hover:bg-slate-50 transition-colors cursor-pointer">
