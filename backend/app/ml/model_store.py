@@ -6,6 +6,7 @@ import os
 import json
 import numpy as np
 from typing import Dict, Any, Optional, Tuple
+from app.services.supabase_storage import upload_file_to_supabase, download_file_from_supabase
 
 SAVED_MODELS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "saved_models")
 
@@ -23,10 +24,42 @@ def get_symbol_paths(symbol: str) -> Dict[str, str]:
         "weights": os.path.join(SAVED_MODELS_DIR, f"{clean_sym}_weights.npz"),
     }
 
+def restore_model_from_supabase(symbol: str) -> bool:
+    """
+    Attempt to download and restore model files (weights, metadata, scaler) from Supabase Storage.
+    Returns True if successfully restored, False otherwise.
+    """
+    clean_sym = symbol.upper().replace(".NS", "").replace(".BO", "")
+    paths = get_symbol_paths(clean_sym)
+
+    print(f"[DOWNLOAD MODEL] Attempting to restore model for '{clean_sym}' from Supabase Storage...")
+
+    remote_weights = f"{clean_sym}/weights.npz"
+    remote_meta = f"{clean_sym}/metadata.json"
+    remote_scaler = f"{clean_sym}/scaler.json"
+
+    w_ok = download_file_from_supabase(remote_weights, paths["weights"])
+    m_ok = download_file_from_supabase(remote_meta, paths["metadata"])
+    s_ok = download_file_from_supabase(remote_scaler, paths["scaler"])
+
+    if w_ok and m_ok and s_ok:
+        print(f"[MODEL RESTORED] Model bundle for '{clean_sym}' successfully restored locally.")
+        return True
+    else:
+        print(f"[MODEL NOT FOUND] Model for '{clean_sym}' could not be fully restored from Supabase Storage.")
+        return False
+
 def has_trained_model(symbol: str) -> bool:
-    """Check if a trained model bundle exists for the symbol."""
+    """
+    Check if a trained model bundle exists locally for the symbol.
+    If missing locally, attempts to restore from Supabase Storage.
+    """
     paths = get_symbol_paths(symbol)
-    return os.path.exists(paths["metadata"]) and os.path.exists(paths["scaler"]) and os.path.exists(paths["weights"])
+    if os.path.exists(paths["metadata"]) and os.path.exists(paths["scaler"]) and os.path.exists(paths["weights"]):
+        return True
+
+    # Local missing -> attempt download from Supabase Storage
+    return restore_model_from_supabase(symbol)
 
 def save_model_bundle(
     symbol: str,
@@ -34,19 +67,32 @@ def save_model_bundle(
     scaler_params: Dict[str, Any],
     metadata: Dict[str, Any]
 ):
-    """Save model weights, scaler parameters, and metadata."""
-    paths = get_symbol_paths(symbol)
+    """
+    Save model weights, scaler parameters, and metadata locally,
+    then automatically upload both files to Supabase Storage.
+    """
+    clean_sym = symbol.upper().replace(".NS", "").replace(".BO", "")
+    paths = get_symbol_paths(clean_sym)
 
-    # Save metadata JSON
+    # 1. Save locally
     with open(paths["metadata"], "w") as f:
         json.dump(metadata, f, indent=2)
 
-    # Save scaler parameters JSON
     with open(paths["scaler"], "w") as f:
         json.dump(scaler_params, f, indent=2)
 
-    # Save weights compressed NPZ
     np.savez_compressed(paths["weights"], **weights_dict)
+    print(f"[MODEL STORE] Model files for '{clean_sym}' saved locally in '{SAVED_MODELS_DIR}'.")
+
+    # 2. Upload to Supabase Storage
+    remote_weights = f"{clean_sym}/weights.npz"
+    remote_meta = f"{clean_sym}/metadata.json"
+    remote_scaler = f"{clean_sym}/scaler.json"
+
+    print(f"[UPLOAD MODEL] Automatically syncing model files for '{clean_sym}' to Supabase Storage...")
+    upload_file_to_supabase(paths["weights"], remote_weights)
+    upload_file_to_supabase(paths["metadata"], remote_meta)
+    upload_file_to_supabase(paths["scaler"], remote_scaler)
 
 def load_model_bundle(symbol: str) -> Optional[Tuple[Dict[str, np.ndarray], Dict[str, Any], Dict[str, Any]]]:
     """

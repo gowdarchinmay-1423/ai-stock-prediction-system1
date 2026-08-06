@@ -9,6 +9,7 @@ from app.models.prediction import PredictionResponse, TrainResponse
 from app.ml.training import train_stock_model
 from app.ml.predictor import get_stock_prediction
 from app.ml.model_store import load_model_bundle, has_trained_model, SAVED_MODELS_DIR
+from app.services.supabase_storage import list_supabase_model_symbols
 
 router = APIRouter(prefix="/api/v1/predictions", tags=["Predictions"])
 
@@ -22,6 +23,10 @@ def prediction_health():
         files = os.listdir(SAVED_MODELS_DIR)
         meta_files = [f for f in files if f.endswith("_metadata.json")]
         trained_count = len(meta_files)
+
+    if trained_count == 0:
+        remote_symbols = list_supabase_model_symbols()
+        trained_count = len(remote_symbols)
 
     return {
         "status": "online",
