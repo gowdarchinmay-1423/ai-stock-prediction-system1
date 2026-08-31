@@ -9,10 +9,11 @@ import { PlaceholderCard } from '../components/ui/PlaceholderCard';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
-import { PageRoute, StockItem, StockSearchResult } from '../types';
+import { PageRoute, StockItem, StockSearchResult, RealPredictionResponse } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import watchlistRepository from '../services/db/watchlistRepository';
 import stockService from '../services/stockService';
+import predictionService from '../services/predictionService';
 import { formatCurrency, formatMarketCap } from '../utils/formatters';
 import {
   Eye,
@@ -26,6 +27,7 @@ import {
   BookmarkPlus,
   RefreshCw,
   Search,
+  BrainCircuit,
 } from 'lucide-react';
 
 interface Props {
@@ -36,6 +38,8 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
   const { user } = useAuth();
 
   const [watchlist, setWatchlist] = useState<StockItem[]>([]);
+  const [predictions, setPredictions] = useState<Record<string, RealPredictionResponse | null>>({});
+  const [loadingPredictions, setLoadingPredictions] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -63,6 +67,31 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
     try {
       const items = await watchlistRepository.getWatchlist(user.id);
       setWatchlist(items);
+
+      // Fetch live AI predictions for all stocks in the watchlist
+      if (items.length > 0) {
+        setLoadingPredictions(true);
+        Promise.allSettled(
+          items.map(async (item) => {
+            const cleanSym = item.symbol.toUpperCase().replace(/\.(NS|BO)$/, '');
+            try {
+              const pred = await predictionService.getPrediction(cleanSym, 30);
+              return { symbol: cleanSym, prediction: pred };
+            } catch {
+              return { symbol: cleanSym, prediction: null };
+            }
+          })
+        ).then((results) => {
+          const newPreds: Record<string, RealPredictionResponse | null> = {};
+          results.forEach((r) => {
+            if (r.status === 'fulfilled' && r.value) {
+              newPreds[r.value.symbol] = r.value.prediction;
+            }
+          });
+          setPredictions((prev) => ({ ...prev, ...newPreds }));
+          setLoadingPredictions(false);
+        });
+      }
 
       // Hydrate / enrich stock market cap and live pricing for any items missing marketCap or with stale data
       if (items.length > 0) {
@@ -269,6 +298,11 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
 
   const filteredWatchlist = watchlist.filter((stock) => {
     if (filterSignal === 'ALL') return true;
+    const cleanSym = stock.symbol.toUpperCase().replace(/\.(NS|BO)$/, '');
+    const pred = predictions[cleanSym];
+    if (pred && pred.status === 'SUCCESS' && pred.signal) {
+      return pred.signal === filterSignal;
+    }
     return stock.aiSignal === filterSignal;
   });
 
@@ -425,20 +459,65 @@ export const WatchlistPage: React.FC<Props> = ({ onNavigate }) => {
                       </td>
                       <td className="p-3.5 text-slate-700 font-semibold">{formatMarketCap(stock.marketCap, stock.currency || 'INR')}</td>
                       <td className="p-3.5">
-                        {stock.aiSignal && (
-                          <Badge
-                            variant={
-                              stock.aiSignal === 'BUY'
-                                ? 'buy'
-                                : stock.aiSignal === 'SELL'
-                                ? 'sell'
-                                : 'hold'
-                            }
-                            size="sm"
-                          >
-                            {stock.aiSignal} ({stock.aiConfidence}%)
-                          </Badge>
-                        )}
+                        {(() => {
+                          const cleanSym = stock.symbol.toUpperCase().replace(/\.(NS|BO)$/, '');
+                          const pred = predictions[cleanSym];
+
+                          if (pred && pred.status === 'SUCCESS' && pred.signal) {
+                            const returnPct = pred.predictedReturnPercent !== undefined ? pred.predictedReturnPercent : null;
+                            const sign = returnPct !== null && returnPct >= 0 ? '+' : '';
+                            const formattedReturn = returnPct !== null ? `${sign}${returnPct.toFixed(2)}%` : '';
+
+                            return (
+                              <button
+                                onClick={() => {
+                                  sessionStorage.setItem('selected_prediction_symbol', cleanSym);
+                                  onNavigate('prediction');
+                                }}
+                                className="inline-flex items-center gap-1.5 focus:outline-hidden cursor-pointer group"
+                                title={`Predicted Change: ${formattedReturn} (30D forecast). Click to open AI Prediction page.`}
+                              >
+                                <Badge
+                                  variant={
+                                    pred.signal === 'BUY'
+                                      ? 'buy'
+                                      : pred.signal === 'SELL'
+                                      ? 'sell'
+                                      : 'hold'
+                                  }
+                                  size="sm"
+                                  className="group-hover:opacity-85 transition-opacity font-bold"
+                                >
+                                  <BrainCircuit className="w-3.5 h-3.5" />
+                                  {pred.signal} {formattedReturn ? `(${formattedReturn})` : ''}
+                                </Badge>
+                              </button>
+                            );
+                          }
+
+                          if (loadingPredictions && !pred) {
+                            return (
+                              <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 font-medium">
+                                <Loader2 className="w-3 h-3 animate-spin text-blue-500" />
+                                Checking AI...
+                              </span>
+                            );
+                          }
+
+                          return (
+                            <button
+                              onClick={() => {
+                                sessionStorage.setItem('selected_prediction_symbol', cleanSym);
+                                onNavigate('prediction');
+                              }}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 transition-colors border border-slate-200 cursor-pointer"
+                              title={`No trained LSTM model found for ${cleanSym}. Click to train and analyze.`}
+                            >
+                              <BrainCircuit className="w-3.5 h-3.5 text-slate-400" />
+                              Analyze
+                            </button>
+                          );
+                        })()}
                       </td>
                       <td className="p-3.5 text-right space-x-1.5">
                         <Button

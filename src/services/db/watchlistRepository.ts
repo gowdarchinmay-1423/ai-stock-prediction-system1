@@ -21,8 +21,8 @@ export class WatchlistRepository {
       volume: row.volume || '—',
       marketCap: row.market_cap || (row as any).marketCap || '—',
       sector: row.sector || 'General',
-      aiSignal: (row.ai_signal as 'BUY' | 'SELL' | 'HOLD') || 'HOLD',
-      aiConfidence: row.ai_confidence ? Number(row.ai_confidence) : 80,
+      aiSignal: row.ai_signal as ('BUY' | 'SELL' | 'HOLD' | undefined),
+      aiConfidence: row.ai_confidence ? Number(row.ai_confidence) : undefined,
     };
   }
 
@@ -77,8 +77,8 @@ export class WatchlistRepository {
       change: stock.change,
       change_percent: stock.changePercent,
       sector: stock.sector || null,
-      ai_signal: stock.aiSignal || 'HOLD',
-      ai_confidence: stock.aiConfidence || 80,
+      ai_signal: stock.aiSignal || null,
+      ai_confidence: stock.aiConfidence || null,
     };
 
     if (stock.marketCap && stock.marketCap !== '—') {

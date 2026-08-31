@@ -60,7 +60,7 @@ export const WatchlistWidget: React.FC<Props> = ({ watchlist, onNavigate }) => {
                         }
                         size="sm"
                       >
-                        {stock.aiSignal} ({stock.aiConfidence}%)
+                        {stock.aiSignal}
                       </Badge>
                     )}
                   </div>

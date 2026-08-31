@@ -42,8 +42,9 @@ interface Props {
 const POPULAR_STOCKS = ['INFY', 'RELIANCE', 'TCS', 'HDFCBANK', 'SBIN', 'ITC', 'ADANIENT', 'ANGELONE'];
 
 export const PredictionPage: React.FC<Props> = ({ onNavigate }) => {
-  const [selectedSymbol, setSelectedSymbol] = useState<string>('INFY');
-  const [searchInput, setSearchInput] = useState<string>('INFY');
+  const initialSymbol = sessionStorage.getItem('selected_prediction_symbol') || 'INFY';
+  const [selectedSymbol, setSelectedSymbol] = useState<string>(initialSymbol);
+  const [searchInput, setSearchInput] = useState<string>(initialSymbol);
   const [horizon, setHorizon] = useState<7 | 30 | 90>(30);
 
   const [prediction, setPrediction] = useState<RealPredictionResponse | null>(null);
@@ -52,6 +53,7 @@ export const PredictionPage: React.FC<Props> = ({ onNavigate }) => {
   const [error, setError] = useState<string | null>(null);
 
   const loadPrediction = async (sym: string, h: number) => {
+    sessionStorage.setItem('selected_prediction_symbol', sym);
     setIsLoading(true);
     setError(null);
     try {
