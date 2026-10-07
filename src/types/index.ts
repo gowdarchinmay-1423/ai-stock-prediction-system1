@@ -116,10 +116,12 @@ export interface StockDetails extends StockItem {
 
 export interface MarketIndex {
   name: string;
-  value: number;
+  value?: number;
+  price?: number;
+  symbol?: string;
   change: number;
   changePercent: number;
-  sparkline: number[];
+  sparkline?: number[];
 }
 
 // ==========================================

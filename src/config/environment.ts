@@ -82,7 +82,7 @@ export const env: EnvironmentConfig = {
   },
   api: {
     baseUrl: apiBaseUrl,
-    timeout: 15000,
+    timeout: 45000,
   },
   app: {
     name: 'AI Stock Prediction & Portfolio Allocation System',

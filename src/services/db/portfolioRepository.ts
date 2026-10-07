@@ -12,9 +12,9 @@ export class PortfolioRepository {
   /**
    * Fetch Portfolio Summary for a user
    */
-  public async getSummary(userId?: string): Promise<PortfolioSummary> {
+  public async getSummary(userId?: string): Promise<PortfolioSummary | null> {
     if (!databaseService.isConfigured() || !supabase || !userId) {
-      return MOCK_PORTFOLIO_SUMMARY;
+      return null;
     }
 
     const { data, error } = await databaseService.executeQuery<DbPortfolioSummary>(async () => {
@@ -22,12 +22,12 @@ export class PortfolioRepository {
         .from('portfolio_summary')
         .select('*')
         .eq('user_id', userId)
-        .single();
+        .maybeSingle();
       return res;
     });
 
     if (error || !data) {
-      return MOCK_PORTFOLIO_SUMMARY;
+      return null;
     }
 
     return {
