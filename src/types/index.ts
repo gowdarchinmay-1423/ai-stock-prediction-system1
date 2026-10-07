@@ -223,6 +223,41 @@ export interface AssetAllocation {
   color: string;
 }
 
+export type PortfolioRiskProfile = 'conservative' | 'moderate' | 'aggressive';
+
+export interface PortfolioOptimizeRequest {
+  capital: number;
+  risk_profile: PortfolioRiskProfile;
+  symbols: string[];
+}
+
+export interface RealStockAllocation {
+  symbol: string;
+  weight: number;
+  allocation: number;
+  expectedReturn: number;
+  currentPrice?: number | null;
+  sector?: string;
+}
+
+export interface RealPortfolioSummary {
+  totalCapital: number;
+  expectedReturnPercent: number;
+  expectedReturn30dPercent?: number;
+  expectedAnnualizedReturnPercent?: number;
+  expectedVolatilityPercent: number;
+  sharpeRatio: number;
+  diversificationScore: number;
+}
+
+export interface RealPortfolioOptimizationResponse {
+  status: string;
+  summary: RealPortfolioSummary;
+  allocations: RealStockAllocation[];
+  covarianceMatrix?: Record<string, Record<string, number>>;
+  message?: string;
+}
+
 // ==========================================
 // 6. RISK ANALYSIS TYPES
 // ==========================================
