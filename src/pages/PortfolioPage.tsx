@@ -114,6 +114,11 @@ export const PortfolioPage: React.FC<Props> = ({ onNavigate }) => {
 
       if (response && response.status === 'SUCCESS') {
         setOptimizationResult(response);
+        try {
+          sessionStorage.setItem('finai_latest_optimized_portfolio', JSON.stringify(response));
+        } catch (storageErr) {
+          console.warn('[Portfolio] Failed to save optimization to sessionStorage:', storageErr);
+        }
       } else {
         setOptimizationError(response?.message || 'Backend returned an unexpected optimization status.');
       }

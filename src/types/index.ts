@@ -277,6 +277,58 @@ export interface StressTestResult {
   description: string;
 }
 
+export interface StockWeightItem {
+  symbol: string;
+  weight: number;
+}
+
+export interface RiskAnalyzeRequest {
+  capital: number;
+  allocations: StockWeightItem[];
+}
+
+export interface RealRiskMetrics {
+  sharpeRatio: number;
+  portfolioBeta: number;
+  maxDrawdownPercent: number;
+  var95Percent: number;
+  var95Amount: number;
+  annualizedVolatilityPercent: number;
+  annualizedReturnPercent?: number | null;
+}
+
+export interface RealRiskAssessment {
+  riskScore: number;
+  riskLevel: 'Low Risk' | 'Moderate Risk' | 'High Risk' | string;
+  methodologyNote?: string | null;
+}
+
+export interface RealStressTestResult {
+  name: string;
+  marketShockPercent: number;
+  portfolioImpactPercent: number;
+  portfolioImpactAmount: number;
+  explanation: string;
+}
+
+export interface RealAnalyzedHolding {
+  symbol: string;
+  weight: number;
+  allocationAmount: number;
+  assetBeta?: number | null;
+  annualizedVolatilityPercent?: number | null;
+}
+
+export interface RealRiskAnalysisResponse {
+  status: string;
+  capital: number;
+  metrics: RealRiskMetrics;
+  riskAssessment: RealRiskAssessment;
+  stressTests: RealStressTestResult[];
+  analyzedHoldings?: RealAnalyzedHolding[];
+  message?: string;
+}
+
 // ==========================================
 // 7. TRANSACTION & ACTIVITY TYPES
 // ==========================================
